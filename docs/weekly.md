@@ -4,7 +4,7 @@
 
 | Rank | Repository | Category | New stars in 7 days | Total stars |
 | ---: | --- | --- | ---: | ---: |
-| 1 | [MassLab-SII/WorldAAKit](https://github.com/MassLab-SII/WorldAAKit) | Robot Learning | +385 | 1,118 |
+| 1 | [MassLab-SII/WorldAAKit](https://github.com/MassLab-SII/WorldAAKit) | Robot Learning | +385 | 1,119 |
 | 2 | [commaai/openpilot](https://github.com/commaai/openpilot) | Driving | +270 | 67,007 |
 | 3 | [google-deepmind/mujoco](https://github.com/google-deepmind/mujoco) | Simulation | +255 | 19,496 |
 | 4 | [wangyenjen/MimicNow](https://github.com/wangyenjen/MimicNow) | Humanoids | +244 | 391 |
