@@ -1,4 +1,4 @@
-"""Printable, linked weekly briefing and a seven-day rolling archive."""
+"""Printable weekly briefing and a rolling archive of seven editions."""
 from collections import Counter
 from datetime import date, timedelta
 from io import BytesIO
@@ -257,13 +257,13 @@ def save_reports(site, day, content):
         pending.write_bytes(content)
         pending.replace(target)
     dates = []
-    for path in reports.glob("????-??-??.pdf"):
+    for path in sorted(reports.glob("????-??-??.pdf"), reverse=True):
         try:
             edition = date.fromisoformat(path.stem)
         except ValueError:
             continue
-        if edition < day - timedelta(days=6):
-            path.unlink()
-        elif edition <= day:
+        if edition <= day and len(dates) < 7:
             dates.append(path.stem)
-    return sorted(dates, reverse=True)
+        else:
+            path.unlink()
+    return dates

@@ -7,7 +7,7 @@ const state = { days: 7, mode: "all", limit: 15 };
 const views = {
   leaderboard: ["Leaderboard", "Ranked by new GitHub stars in complete UTC days."],
   insights: ["Insights", "Compare project activity and explore the fields gaining attention."],
-  reports: ["PDF reports", "Each edition covers seven complete UTC days. Editions are kept for one week."],
+  reports: ["PDF reports", "Browse the seven most recent editions. Each covers seven complete UTC days."],
   papers: ["Papers with code", "GitHub links from the past 30 days of cs.RO abstracts in the Robotics arXiv Digest."],
   releases: ["Recent releases", "The latest release per project in the past 30 days, sorted by date."],
 };

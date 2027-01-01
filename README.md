@@ -34,7 +34,7 @@
 | 9 | [AYproject/XIAO-Robot-Lab](https://github.com/AYproject/XIAO-Robot-Lab) | Robotics | +171 | 174 |
 | 10 | [EvoPhys-AI/PhyStory](https://github.com/EvoPhys-AI/PhyStory) | Robot Learning | +159 | 164 |
 
-<a href="https://liding-zhang.github.io/trending-robotics/reports/latest.pdf?v=607d4e815c89" target="_blank" rel="noopener"><strong>View the eight-page PDF ↗</strong></a> · [Past seven days](https://liding-zhang.github.io/trending-robotics/#reports) · [Share the weekly poster](docs/assets/weekly.png) · [Download JSON](docs/data.json)
+<a href="https://liding-zhang.github.io/trending-robotics/reports/latest.pdf?v=607d4e815c89" target="_blank" rel="noopener"><strong>View the eight-page PDF ↗</strong></a> · [Report archive](https://liding-zhang.github.io/trending-robotics/#reports) · [Share the weekly poster](docs/assets/weekly.png) · [Download JSON](docs/data.json)
 
 [![Weekly leaderboard and 30-day trend chart](docs/assets/weekly.png)](https://liding-zhang.github.io/trending-robotics/#insights)
 
@@ -94,7 +94,7 @@ The collector selects candidates from GitHub Search using robotics topics, resea
 
 Rising projects are less than 180 days old as of the snapshot, have fewer than 1,000 total stars, and gained at least 10 stars in the latest seven days. The paper index uses GitHub URLs from cs.RO abstracts in the [Robotics arXiv Digest](https://github.com/Liding-Zhang/robotics-arxiv-digest). Each project shows its latest public GitHub release within the past 30 days.
 
-Each daily PDF covers the previous seven complete UTC days. The archive retains the latest seven calendar dates, with a stable link to the newest report.
+Each daily PDF covers the previous seven complete UTC days. The archive keeps the seven most recent editions, even if a day is skipped. A correction replaces the edition for that date.
 
 ## Run locally
 
@@ -109,7 +109,7 @@ python -m pip install -r requirements.txt
 python scripts/collect.py
 ```
 
-GitHub Actions refreshes the data daily, with a second attempt if the first snapshot is missing. The workflow publishes the contents of `docs/` to the root of the `gh-pages` branch. GitHub Pages serves that branch.
+GitHub Actions refreshes the data daily, with a second attempt if the first snapshot is missing. The workflow commits rankings and dashboard assets to `main`. It restores published reports from `gh-pages` and replaces that branch with a single site snapshot. PDFs stay out of new commits on `main`.
 
 ---
 
