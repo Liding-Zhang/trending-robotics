@@ -4,6 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Daily rankings of open-source robotics projects on GitHub, with recent releases and arXiv papers with code.">
+  <meta property="og:title" content="Trending Robotics · This week in open-source robotics">
+  <meta property="og:description" content="Explore GitHub star trends, rising projects, new releases and robotics papers with code.">
+  <meta property="og:image" content="https://liding-zhang.github.io/trending-robotics/assets/weekly.png">
+  <meta name="twitter:card" content="summary_large_image">
   <title>Trending Robotics · Open-source robotics leaderboard</title>
   <link rel="icon" href="assets/favicon.png">
   <link rel="stylesheet" href="style.css">
@@ -26,7 +30,7 @@
     <section class="hero">
       <div class="hero-copy">
         <p class="eyebrow"><span></span> Open-source robotics index</p>
-        <h1>What’s trending<br>in <em>robotics.</em></h1>
+        <h1>What’s trending<br>in <em>robotics?</em></h1>
         <p class="subtitle">Track the open-source projects gaining traction across robotics, robot learning, and embodied AI.</p>
         <div class="hero-actions">
           <a class="button primary" href="#leaderboard">Explore leaderboard <span aria-hidden="true">↓</span></a>
@@ -63,6 +67,7 @@
         <div id="controls" class="controls">
           <label class="search"><span aria-hidden="true">⌕</span><input type="search" id="search" placeholder="Search repositories" aria-label="Search repositories"></label>
           <select id="categories" aria-label="Filter by category"><option value="">All categories</option></select>
+          <select id="languages" aria-label="Filter by language"><option value="">All languages</option></select>
         </div>
       </div>
       <p id="status" class="status" role="status">Loading the leaderboard…</p>
@@ -78,8 +83,9 @@
 
     <details id="methodology" class="methodology">
       <summary>Ranking methodology</summary>
-      <p>We count public GitHub star events from <a href="https://www.gharchive.org/">GH Archive</a> in complete UTC days. The increase counts new stars and includes no adjustment for unstars. Total stars come from GitHub at collection time.</p>
+      <p>We count public GitHub star events in complete UTC days using <a href="https://clickhouse.com/docs/getting-started/example-datasets/github">ClickHouse’s GitHub dataset</a>. Each new star counts once, even if someone later removes it. GitHub supplies the current star total at collection time.</p>
       <p>Rising projects are less than 180 days old as of the snapshot, have fewer than 1,000 total stars, and gained at least 10 stars in the latest seven days.</p>
+      <p>The index samples GitHub Search by topic, organization and description. Each repository gets one primary category. <a data-repo-link="/issues/new" href="https://github.com/Liding-Zhang/trending-robotics/issues/new">Report a category error or missing project</a>.</p>
     </details>
     <noscript><p>Enable JavaScript to use the filters. The <a href="weekly.md">weekly rankings</a> and <a href="data.json">raw data</a> are also available.</p></noscript>
   </main>

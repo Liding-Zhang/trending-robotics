@@ -6,8 +6,8 @@ const dateFormat = new Intl.DateTimeFormat("en", { month: "short", day: "numeric
 const state = { days: 7, mode: "all", limit: 15 };
 const views = {
   leaderboard: ["Leaderboard", "Ranked by new GitHub stars in complete UTC days."],
-  papers: ["Papers with code", "GitHub links published in abstracts from the Robotics arXiv Digest."],
-  releases: ["Recent releases", "GitHub releases published by tracked repositories in the past 30 days."],
+  papers: ["Papers with code", "GitHub links from the past 30 days of cs.RO abstracts in the Robotics arXiv Digest."],
+  releases: ["Recent releases", "The latest release per project in the past 30 days, sorted by date."],
 };
 const gain = (project, days) => project.history.slice(-days).reduce((sum, count) => sum + count, 0);
 
@@ -28,7 +28,7 @@ function repoUrl(name) {
   return "https://github.com/" + name.split("/").map(encodeURIComponent).join("/");
 }
 
-function sparkline(history) {
+function sparkline(history, through) {
   const graph = element("canvas");
   graph.width = 176;
   graph.height = 54;
@@ -47,10 +47,15 @@ function sparkline(history) {
     else ctx.lineTo(x, y);
   });
   ctx.stroke();
+  graph.addEventListener("pointermove", (event) => {
+    const index = Math.max(0, Math.min(29, Math.round(event.offsetX / graph.clientWidth * 29)));
+    const date = new Date(Date.parse(through) - (29 - index) * 86400000);
+    graph.title = dateFormat.format(date) + " UTC · +" + format.format(history[index]);
+  });
   return graph;
 }
 
-function projectRow(project, index) {
+function projectRow(project, index, through) {
   const [owner, name] = project.name.split("/");
   const row = element("tr");
   const identity = element("div", "", "project");
@@ -67,6 +72,13 @@ function projectRow(project, index) {
     details.append(paper);
   }
   details.append(element("div", project.about, "about"));
+  const metadata = element("div", "", "project-meta");
+  if (project.language) metadata.append(element("span", project.language));
+  if (project.release) {
+    const tag = project.release.tag;
+    metadata.append(link(tag + " ↗", repoUrl(project.name) + "/releases/tag/" + encodeURIComponent(tag)));
+  }
+  if (metadata.childElementCount) details.append(metadata);
   identity.append(avatar, details);
   const projectCell = element("td");
   projectCell.append(identity);
@@ -74,7 +86,7 @@ function projectRow(project, index) {
   category.append(element("span", project.category, "category"));
   const count = gain(project, state.days);
   const trend = element("td", "", "trend-cell");
-  trend.append(sparkline(project.history));
+  trend.append(sparkline(project.history, through));
   row.append(element("td", String(index + 1), "rank"), projectCell, category,
     element("td", count ? "+" + format.format(count) : "0", "number gain" + (count ? "" : " zero")),
     element("td", format.format(project.stars), "number"), trend);
@@ -114,35 +126,71 @@ function render(data) {
     if (item.dataset.view === view) item.setAttribute("aria-current", "page");
     else item.removeAttribute("aria-current");
   });
-  for (const id of ["modes", "windows", "controls"]) get(id).hidden = !leaderboard;
+  for (const id of ["modes", "windows", "categories", "languages"]) get(id).hidden = !leaderboard;
+  const placeholder = leaderboard ? "Search repositories" : "Search " + view;
+  get("search").placeholder = placeholder;
+  get("search").setAttribute("aria-label", placeholder);
+  const query = get("search").value.trim().toLowerCase();
+  const matches = (text) => text.toLowerCase().includes(query);
 
   let items;
   if (view === "papers") {
-    items = data.papers;
+    items = data.papers.filter((p) => matches([p.title, p.repo, p.id].join(" ")));
   } else if (view === "releases") {
-    items = data.projects.filter((p) => p.release)
+    items = data.projects.filter((p) => p.release && matches([p.name, p.category, p.release.tag].join(" ")))
       .sort((a, b) => b.release.day.localeCompare(a.release.day) || a.name.localeCompare(b.name));
   } else {
-    const query = get("search").value.trim().toLowerCase();
     const category = get("categories").value;
+    const language = get("languages").value;
     const today = Date.parse(data.date);
     items = data.projects.filter((p) =>
       (!category || p.category === category) &&
-      (!query || (p.name + " " + p.about).toLowerCase().includes(query)) &&
+      (!language || p.language === language) &&
+      matches([p.name, p.about, p.category, p.language].join(" ")) &&
       (state.mode === "all" || (p.stars < 1000 && gain(p, 7) >= 10 &&
         (today - Date.parse(p.created)) / 86400000 < 180))
     ).sort((a, b) => gain(b, state.days) - gain(a, state.days) || b.stars - a.stars || a.name.localeCompare(b.name));
   }
   const visible = items.slice(0, state.limit);
   get("period-label").textContent = state.days + "D stars";
-  get("rows").replaceChildren(...(leaderboard ? visible.map(projectRow) : []));
+  get("rows").replaceChildren(...(leaderboard ? visible.map((p, index) => projectRow(p, index, data.through)) : []));
   get("list").replaceChildren(...(leaderboard ? [] : visible.map(view === "papers" ? paperItem : releaseItem)));
   get("results").hidden = !leaderboard || !items.length;
   get("list").hidden = leaderboard || !items.length;
   get("status").hidden = Boolean(items.length);
-  get("status").textContent = leaderboard ? "No repositories match your filters." : "No entries in this snapshot.";
+  get("status").textContent = query || leaderboard ? "No results match your filters." : "No entries in this snapshot.";
   get("shown").textContent = items.length ? "Showing " + format.format(visible.length) + " of " + format.format(items.length) : "";
   get("more").hidden = visible.length === items.length;
+}
+
+function updateUrl() {
+  const params = new URLSearchParams();
+  if (state.days !== 7) params.set("days", state.days);
+  if (state.mode === "rising") params.set("mode", state.mode);
+  if (get("categories").value) params.set("category", get("categories").value);
+  if (get("languages").value) params.set("language", get("languages").value);
+  if (get("search").value) params.set("q", get("search").value);
+  const url = new URL(location.href);
+  url.search = params.toString();
+  history.replaceState(null, "", url);
+}
+
+function restoreFilters() {
+  const params = new URLSearchParams(location.search);
+  const days = Number(params.get("days"));
+  state.days = [1, 7, 30].includes(days) ? days : 7;
+  state.mode = params.get("mode") === "rising" ? "rising" : "all";
+  for (const [id, key] of [["categories", "category"], ["languages", "language"]]) {
+    const select = get(id);
+    select.value = params.get(key) || "";
+    if (select.selectedIndex < 0) select.selectedIndex = 0;
+  }
+  get("search").value = params.get("q") || "";
+  for (const attribute of ["days", "mode"]) {
+    document.querySelectorAll("[data-" + attribute + "]").forEach((button) => {
+      button.setAttribute("aria-pressed", String(button.dataset[attribute] === String(state[attribute])));
+    });
+  }
 }
 
 async function init() {
@@ -152,6 +200,9 @@ async function init() {
     const data = await response.json();
     const categories = [...new Set(data.projects.map((p) => p.category))].sort();
     for (const name of categories) get("categories").add(new Option(name, name));
+    const languages = [...new Set(data.projects.map((p) => p.language).filter(Boolean))].sort();
+    for (const name of languages) get("languages").add(new Option(name, name));
+    restoreFilters();
     get("project-count").textContent = format.format(data.projects.length);
     get("category-count").textContent = categories.length;
     get("star-count").textContent = format.format(data.projects.reduce((sum, p) => sum + gain(p, 7), 0));
@@ -161,7 +212,11 @@ async function init() {
       item.href = repoUrl(data.repository) + item.dataset.repoLink;
     });
 
-    const reset = () => { state.limit = 15; render(data); };
+    const reset = () => {
+      state.limit = 15;
+      updateUrl();
+      render(data);
+    };
     for (const [id, attribute] of [["windows", "days"], ["modes", "mode"]]) {
       get(id).addEventListener("click", (event) => {
         const button = event.target.closest("button");
@@ -173,13 +228,24 @@ async function init() {
     }
     get("search").addEventListener("input", reset);
     get("categories").addEventListener("change", reset);
+    get("languages").addEventListener("change", reset);
     get("more").addEventListener("click", () => { state.limit += 15; render(data); });
-    window.addEventListener("hashchange", () => {
-      reset();
+    document.querySelectorAll("a[href^='#']").forEach((anchor) => {
+      anchor.addEventListener("click", () => {
+        const url = new URL(location.href);
+        url.searchParams.delete("q");
+        url.hash = anchor.hash;
+        anchor.href = url.href;
+      });
+    });
+    window.addEventListener("popstate", () => {
+      restoreFilters();
+      state.limit = 15;
+      render(data);
       get("leaderboard").scrollIntoView();
     });
     render(data);
-    if (location.hash === "#papers" || location.hash === "#releases") get("leaderboard").scrollIntoView();
+    if (location.hash) get("leaderboard").scrollIntoView();
   } catch (error) {
     get("status").hidden = false;
     get("status").textContent = "The dataset failed to load. Open the weekly report for the latest rankings.";

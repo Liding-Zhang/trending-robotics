@@ -90,6 +90,9 @@ tr:hover td { background: #151e27; }
 .repository-owner { color: var(--muted); font-weight: 600; }
 .paper-link { margin-left: 8px; color: var(--accent); font-size: 11px; white-space: nowrap; }
 .about { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; margin-top: 2px; }
+.project-meta { display: flex; gap: 12px; margin-top: 4px; font-size: 11px; font-weight: 650; color: #9ab5ba; overflow-wrap: anywhere; }
+.project-meta a { color: var(--accent); }
+.item-list li { overflow-wrap: anywhere; }
 .category { display: inline-block; white-space: nowrap; color: #c4d8d6; font-size: 12px; padding: 3px 7px; border-radius: 5px; background: #1e3135; }
 .number { text-align: right; white-space: nowrap; }
 .gain { font-weight: 730; color: var(--accent); }
@@ -137,11 +140,17 @@ canvas { width: 88px; height: 27px; display: block; margin-inline: auto; }
   .board-heading p { font-size: 13px; }
   .segments button { padding: 5px 7px; }
   .controls { width: 100%; }
-  .search { flex: 1 1 135px; }
+  .search { flex: 1 1 100%; }
+  select { flex: 1; min-width: 0; width: 0; }
   .search input { width: 100%; }
   th, td { padding: 9px 7px; }
   td:first-child, th:first-child { padding-left: 8px; }
   .rank { width: auto; }
   .category-cell, .avatar { display: none; }
+  .board-heading { flex-wrap: wrap; }
+  .board-heading > div:first-child { flex: 1 1 175px; }
+  .project > div { min-width: 0; }
+  .project-meta { flex-wrap: wrap; }
+  .repo-name, .about { word-break: break-word; }
   .footer { align-items: flex-start; flex-direction: column; }
 }

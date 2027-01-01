@@ -5,6 +5,7 @@ import re
 import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from urllib.parse import quote, urlencode
 
 import requests
 from PIL import Image, ImageDraw, ImageFont
@@ -83,7 +84,8 @@ EXCLUDE = re.compile(
     r"chatbot|learning-tutorials|/ai_worker|/opencog|/paddleseg|/py-xiaozhi|"
     r"openlambda\b|rl-baselines3-zoo|unity.*animation pack|/every-embodied|"
     r"/dive-into-embodied-ai|/gamecue-ai|/opengenie|adobe|/opendm|/mvision|"
-    r"/ai-path\b|/robodaily\b|/sana\b|/embodied-ai-guide\b|/embodied-ai$"
+    r"/ai-path\b|/robodaily\b|/sana\b|/embodied-ai-guide\b|/embodied-ai(?:-daily)?\s|"
+    r"/rocketbox-threejs\b|/matlab-simulink-challenge-project-hub\b"
 )
 NAME = re.compile(r"[a-zA-Z0-9-]+/[\w.-]+", re.ASCII)
 OVERRIDES = {
@@ -92,6 +94,20 @@ OVERRIDES = {
     "huggingface/lerobot": "Robot Learning",
     "isaac-sim/isaaclab": "Simulation",
     "physical-intelligence/openpi": "VLA",
+    "robotlocomotion/drake": "Planning & Control",
+    "cartographer-project/cartographer": "SLAM & Vision",
+    "borglab/gtsam": "SLAM & Vision",
+    "facebookresearch/map-anything": "SLAM & Vision",
+    "jhu-lcsr/handeye_calib_camodocal": "SLAM & Vision",
+    "kornia/kornia": "SLAM & Vision",
+    "robocasa/robocasa": "Simulation",
+    "arise-initiative/robosuite": "Simulation",
+    "enactic/openarm": "Manipulation",
+    "csu-jpg/labatlas": "Robot Learning",
+    "ayproject/xiao-robot-lab": "Robotics",
+    "hybridgroup/gobot": "Robotics",
+    "hybridgroup/cylon": "Robotics",
+    "dora-rs/dora": "Robotics",
 }
 
 
@@ -102,7 +118,7 @@ def classify(item):
         return None
     if name in OVERRIDES:
         return OVERRIDES[name]
-    text = name + " " + about + " " + " ".join(item["topics"])
+    text = name.split("/")[1] + " " + about + " " + " ".join(item["topics"])
     for category, pattern in CATEGORIES.items():
         if re.search(pattern, text):
             return category
@@ -171,10 +187,12 @@ def events(projects, day):
 def extract_papers(digest):
     links = []
     for paper in digest["papers"]:
+        if "cs.RO" not in paper["categories"]:
+            continue
         if not re.fullmatch(r"\d{4}\.\d{4,5}(v\d+)?", paper["arxiv_id"]):
             continue
         for repo in re.findall(r"https?://github\.com/([a-zA-Z0-9-]+/[\w.-]+)", paper["abstract"], re.ASCII):
-            repo = repo.rstrip(".")
+            repo = re.sub(r"\.git$", "", repo.rstrip("."), flags=re.I)
             if NAME.fullmatch(repo) and repo.split("/")[1] not in ("..", "."):
                 links.append({"id": paper["arxiv_id"], "title": paper["title"],
                               "repo": repo, "date": digest["date"]})
@@ -195,13 +213,37 @@ def gain(project, days):
 
 
 def paper_index(previous, digest, day):
-    cutoff = str(day - timedelta(days=30))
+    cutoff = str(day - timedelta(days=29))
     rows = (previous + extract_papers(digest)) if digest else previous
     by_link = {}
     for paper in sorted(rows, key=lambda row: row["date"], reverse=True):
         if cutoff <= paper["date"] <= str(day):
             by_link.setdefault((paper["id"], paper["repo"].lower()), paper)
     return list(by_link.values())
+
+
+def recent_papers(previous, day):
+    """Recover missed editions from the digest's ten-day archive."""
+    papers = paper_index(previous, None, day)
+    try:
+        latest = fetch(ARXIV_DIGEST).json()
+        papers = paper_index(papers, latest, day)
+        last_date = datetime.fromisoformat(latest["date"]).date()
+        known = {p["date"] for p in previous}
+        for offset in range(1, 10):
+            date = str(last_date - timedelta(days=offset))
+            if date in known:
+                continue
+            try:
+                edition = fetch(ARXIV_DIGEST.replace("latest.json", date + ".json")).json()
+            except requests.HTTPError as error:
+                if error.response.status_code == 404:
+                    continue
+                raise
+            papers = paper_index(papers, edition, day)
+    except (requests.RequestException, ValueError, KeyError) as error:
+        print(f"Could not load a digest edition, keeping recent paper links: {error}")
+    return papers
 
 
 def weekly_table(ranking):
@@ -212,6 +254,45 @@ def weekly_table(ranking):
         rows.append(f'| {rank} | [{name}]({repository_url(name)}) | {project["category"]} '
                     f'| +{gain(project, 7):,} | {project["stars"]:,} |')
     return "\n".join(rows)
+
+
+def markdown_text(text):
+    return re.sub(r"([\\\[\]*_<>|])", r"\\\1", " ".join(text.split()))
+
+
+def highlights(ranking, papers, day, dashboard):
+    leaders = {}
+    rising = []
+    for project in ranking:
+        leaders.setdefault(project["category"], project)
+        if (project["stars"] < 1000 and gain(project, 7) >= 10
+                and project["created"] > str(day - timedelta(days=180))):
+            rising.append(project)
+    sections = []
+    if rising:
+        sections.extend(["## Rising stars", "Projects under 180 days old with fewer than 1,000 stars and at least 10 new stars this week.",
+                         weekly_table(rising[:5]), f"[Explore rising projects]({dashboard}?mode=rising#leaderboard)"])
+    rows = ["| Field | Projects | Weekly leader | New stars |", "| --- | ---: | --- | ---: |"]
+    for field, project in sorted(leaders.items()):
+        url = dashboard + "?" + urlencode({"category": field}) + "#leaderboard"
+        count = sum(p["category"] == field for p in ranking)
+        repo = project["name"]
+        rows.append(f"| [{field}]({url}) | {count} | [{repo}]({repository_url(repo)}) | +{gain(project, 7):,} |")
+    sections.extend(["## Explore by field", "\n".join(rows)])
+    if papers:
+        rows = [f'- [{markdown_text(p["title"])}](https://arxiv.org/abs/{p["id"]}) · '
+                f'[{p["repo"]}]({repository_url(p["repo"])})' for p in papers[:5]]
+        sections.extend(["## Latest papers with code", "\n".join(rows), f"[Browse all paper links]({dashboard}#papers)"])
+    releases = sorted((p for p in ranking if p.get("release")), key=lambda p: p["release"]["day"], reverse=True)
+    if releases:
+        rows = []
+        for project in releases[:5]:
+            name = project["name"]
+            tag = project["release"]["tag"]
+            url = repository_url(name) + "/releases/tag/" + quote(tag, safe="")
+            rows.append(f'- {project["release"]["day"]} · [{name} · {markdown_text(tag)}]({url})')
+        sections.extend(["## Latest releases", "\n".join(rows), f"[See releases by date]({dashboard}#releases)"])
+    return "\n\n".join(sections)
 
 
 def weekly_card(ranking, start, through):
@@ -253,12 +334,13 @@ def publish(projects, papers, day, repository):
     }
     (SITE / "data.json").write_text(json.dumps(site_data, ensure_ascii=False, separators=(",", ":")) + "\n",
                                    encoding="utf-8")
-    ranking = sorted(projects, key=lambda p: (-gain(p, 7), -p["stars"], p["name"].lower()))[:10]
+    ranking = sorted(projects, key=lambda p: (-gain(p, 7), -p["stars"], p["name"].lower()))
     weekly_card(ranking, start, through)
-    table = weekly_table(ranking)
+    table = weekly_table(ranking[:10])
+    extra = highlights(ranking, papers, day, dashboard)
     (SITE / "weekly.md").write_text(
         f"# This Week in Open-Source Robotics\n\n{start} to {through} UTC · {len(projects):,} tracked repositories\n\n"
-        f"{table}\n\n[Explore the full leaderboard]({dashboard})\n",
+        f"{table}\n\n[Explore the full leaderboard]({dashboard})\n\n{extra}\n",
         encoding="utf-8",
     )
     readme = f"""# Trending Robotics
@@ -267,7 +349,7 @@ Discover open-source robotics projects gaining traction on GitHub. Explore recen
 
 [**Open the dashboard**]({dashboard}) · [Suggest a repository]({repository_url(repository)}/issues/new?template=project.yml) · [Download the data](docs/data.json)
 
-![Trending Robotics dashboard](docs/assets/preview.webp)
+[![This week's five leading robotics repositories](docs/assets/weekly.png)]({dashboard})
 
 ## This week in robotics
 
@@ -277,11 +359,17 @@ Discover open-source robotics projects gaining traction on GitHub. Explore recen
 
 [Download this week's report](docs/weekly.md) · [Share the weekly chart](docs/assets/weekly.png) · [Browse robotics papers with code]({dashboard}#papers)
 
+{extra}
+
 ## How the rankings work
 
 The collector selects candidates from GitHub Search using robotics topics, research groups, and repository descriptions, then applies category and exclusion rules. The dashboard measures public GitHub star events from [GH Archive](https://www.gharchive.org/) through [ClickHouse's public dataset](https://clickhouse.com/docs/getting-started/example-datasets/github). Windows cover complete UTC days. The increase counts new star events and includes no adjustment for unstars. Total stars come from the GitHub repository metadata at collection time.
 
-Rising projects are less than 180 days old as of the snapshot, have fewer than 1,000 total stars, and gained at least 10 stars in the latest seven days. Paper links come from GitHub URLs in abstracts in the [Robotics arXiv Digest](https://github.com/Liding-Zhang/robotics-arxiv-digest). Releases include public GitHub releases for tracked repositories in the latest 30 days.
+Rising projects are less than 180 days old as of the snapshot, have fewer than 1,000 total stars, and gained at least 10 stars in the latest seven days. The paper index uses GitHub URLs from cs.RO abstracts in the [Robotics arXiv Digest](https://github.com/Liding-Zhang/robotics-arxiv-digest). Each project shows its latest public GitHub release within the past 30 days.
+
+## Dashboard preview
+
+[![Trending Robotics dashboard](docs/assets/preview.webp)]({dashboard})
 
 ## Run locally
 
@@ -289,7 +377,7 @@ Rising projects are less than 180 days old as of the snapshot, have fewer than 1
 python -m http.server 8000 --directory docs
 ```
 
-Open [localhost:8000](http://localhost:8000). To refresh the bundled dataset, install the dependency and run the collector.
+Open [localhost:8000](http://localhost:8000). To refresh the bundled dataset, install the dependencies and run the collector on Linux with DejaVu Sans installed.
 
 ```sh
 python -m pip install -r requirements.txt
@@ -306,12 +394,7 @@ def main():
     events(projects, TODAY)
     data_path = SITE / "data.json"
     previous = json.loads(data_path.read_text(encoding="utf-8"))["papers"] if data_path.exists() else []
-    try:
-        digest = fetch(ARXIV_DIGEST).json()
-    except (requests.RequestException, ValueError) as error:
-        print(f"arXiv digest unavailable, keeping recent paper links: {error}")
-        digest = None
-    publish(projects, paper_index(previous, digest, TODAY), TODAY,
+    publish(projects, recent_papers(previous, TODAY), TODAY,
             os.environ.get("GITHUB_REPOSITORY", DEFAULT_REPOSITORY))
     print(f"Published {len(projects)} repositories through {TODAY - timedelta(days=1)} UTC")
 
