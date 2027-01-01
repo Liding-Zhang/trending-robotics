@@ -121,10 +121,14 @@ function releaseItem(project) {
   return item;
 }
 
-function reportItem(day) {
+function reportUrl(edition, version) {
+  return "reports/" + edition + ".pdf" + (version ? "?v=" + encodeURIComponent(version) : "");
+}
+
+function reportItem(day, version) {
   const entry = element("li", "", "edition");
   const issued = dateFormat.format(new Date(day));
-  const preview = link("View PDF ↗", "reports/" + day + ".pdf");
+  const preview = link("View PDF ↗", reportUrl(day, version));
   preview.target = "_blank";
   preview.rel = "noopener";
   preview.className = "button";
@@ -319,7 +323,10 @@ function render(data) {
   const visible = items.slice(0, state.limit);
   get("period-label").textContent = state.days + "D stars";
   get("rows").replaceChildren(...(leaderboard ? visible.map((p, index) => projectRow(p, index, data.through)) : []));
-  const itemRenderers = { papers: paperItem, releases: releaseItem, reports: reportItem };
+  const itemRenderers = {
+    papers: paperItem, releases: releaseItem,
+    reports: day => reportItem(day, data.reportVersion),
+  };
   get("list").replaceChildren(...(leaderboard ? [] : visible.map(itemRenderers[view])));
   get("results").hidden = !leaderboard || !items.length;
   get("list").hidden = leaderboard || !items.length;
@@ -361,9 +368,10 @@ function restoreFilters() {
 
 async function init() {
   try {
-    const response = await fetch("data.json");
+    const response = await fetch("data.json", { cache: "no-cache" });
     if (!response.ok) throw new Error("Unable to load the data");
     const data = await response.json();
+    document.querySelector("a.report").href = reportUrl("latest", data.reportVersion);
     setupInsights(data);
     const categories = [...new Set(data.projects.map((p) => p.category))].sort();
     for (const name of categories) get("categories").add(new Option(name, name));

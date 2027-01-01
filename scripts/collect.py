@@ -1,4 +1,5 @@
 """Build a robotics index from GitHub Search and public GitHub events."""
+import hashlib
 import json
 import os
 import re
@@ -347,9 +348,13 @@ def publish(projects, papers, day, repository):
     ranking = sorted(projects, key=lambda p: (-gain(p, 7), -p["stars"], p["name"].lower()))
     content = Briefing(SITE, dashboard, day).build(ranking, papers)
     editions = save_reports(SITE, day, content)
+    # A corrected PDF can replace the same day's edition under the same filename.
+    report_version = hashlib.sha256(content).hexdigest()[:12]
+    report_url = f"{dashboard}reports/latest.pdf?v={report_version}"
     site_data = {
         "date": str(day), "through": str(through), "repository": repository,
         "projects": projects, "papers": papers, "reports": editions,
+        "reportVersion": report_version,
     }
     (SITE / "data.json").write_text(json.dumps(site_data, ensure_ascii=False, separators=(",", ":")) + "\n",
                                    encoding="utf-8")
@@ -364,7 +369,7 @@ def publish(projects, papers, day, repository):
 <a href="{dashboard}"><img src="docs/assets/banner.jpg" alt="Trending Robotics — GitHub trends, papers and releases for open-source robotics" width="100%"></a>
 
 [![Dashboard](https://img.shields.io/badge/Live_dashboard-101512?style=for-the-badge&logo=githubpages&logoColor=B5FA45)]({dashboard})
-<a href="{dashboard}reports/latest.pdf" target="_blank" rel="noopener"><img alt="View weekly PDF" src="https://img.shields.io/badge/View_weekly_PDF-B5FA45?style=for-the-badge&amp;logo=readthedocs&amp;logoColor=101512"></a>
+<a href="{report_url}" target="_blank" rel="noopener"><img alt="View weekly PDF" src="https://img.shields.io/badge/View_weekly_PDF-B5FA45?style=for-the-badge&amp;logo=readthedocs&amp;logoColor=101512"></a>
 [![Suggest a project](https://img.shields.io/badge/Suggest_a_project-101512?style=for-the-badge&logo=github&logoColor=white)]({source}/issues/new?template=project.yml)
 
 [![Daily update]({source}/actions/workflows/publish.yml/badge.svg)]({source}/actions/workflows/publish.yml)
@@ -384,7 +389,7 @@ def publish(projects, papers, day, repository):
 
 {table}
 
-<a href="{dashboard}reports/latest.pdf" target="_blank" rel="noopener"><strong>View the eight-page PDF ↗</strong></a> · [Past seven days]({dashboard}#reports) · [Share the weekly poster](docs/assets/weekly.png) · [Download JSON](docs/data.json)
+<a href="{report_url}" target="_blank" rel="noopener"><strong>View the eight-page PDF ↗</strong></a> · [Past seven days]({dashboard}#reports) · [Share the weekly poster](docs/assets/weekly.png) · [Download JSON](docs/data.json)
 
 [![Weekly leaderboard and 30-day trend chart](docs/assets/weekly.png)]({dashboard}#insights)
 
