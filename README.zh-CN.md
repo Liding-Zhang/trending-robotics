@@ -1,0 +1,119 @@
+<div align="center">
+
+[English](README.md) · **简体中文**
+
+<a href="https://liding-zhang.github.io/trending-robotics/?lang=zh"><img src="docs/assets/banner.jpg" alt="Trending Robotics — GitHub trends, papers and releases for open-source robotics" width="100%"></a>
+
+[![Dashboard](https://img.shields.io/badge/%E5%9C%A8%E7%BA%BF%E6%A6%9C%E5%8D%95-101512?style=for-the-badge&logo=githubpages&logoColor=B5FA45)](https://liding-zhang.github.io/trending-robotics/?lang=zh)
+<a href="https://liding-zhang.github.io/trending-robotics/reports/zh/latest.pdf?v=c225c2d58776" target="_blank" rel="noopener"><img alt="查看中文周报 PDF" src="https://img.shields.io/badge/%E6%9F%A5%E7%9C%8B%E4%B8%AD%E6%96%87%E5%91%A8%E6%8A%A5_PDF-B5FA45?style=for-the-badge&amp;logo=readthedocs&amp;logoColor=101512"></a>
+[![Suggest a project](https://img.shields.io/badge/%E6%8E%A8%E8%8D%90%E9%A1%B9%E7%9B%AE-101512?style=for-the-badge&logo=github&logoColor=white)](https://github.com/Liding-Zhang/trending-robotics/issues/new?template=project.yml)
+
+[![Daily update](https://github.com/Liding-Zhang/trending-robotics/actions/workflows/publish.yml/badge.svg)](https://github.com/Liding-Zhang/trending-robotics/actions/workflows/publish.yml)
+[![Stars](https://img.shields.io/github/stars/Liding-Zhang/trending-robotics?style=flat&color=8acc38)](https://github.com/Liding-Zhang/trending-robotics/stargazers)
+[![Forks](https://img.shields.io/github/forks/Liding-Zhang/trending-robotics?style=flat)](https://github.com/Liding-Zhang/trending-robotics/forks)
+[![License](https://img.shields.io/badge/license-MIT-57616b)](LICENSE)
+
+**544 个仓库** · **11 个领域** · **本周新增 7,406 颗星**
+
+[今日榜单](https://liding-zhang.github.io/trending-robotics/?lang=zh&days=1#leaderboard) &nbsp; · &nbsp; [新星项目](https://liding-zhang.github.io/trending-robotics/?lang=zh&mode=rising#leaderboard) &nbsp; · &nbsp; [项目对比](https://liding-zhang.github.io/trending-robotics/?lang=zh#insights) &nbsp; · &nbsp; [论文](https://liding-zhang.github.io/trending-robotics/?lang=zh#papers) &nbsp; · &nbsp; [版本发布](https://liding-zhang.github.io/trending-robotics/?lang=zh#releases)
+
+</div>
+
+## 机器人开源趋势周榜
+
+**2026年12月25日 至 2026年12月31日 UTC** · 按 GitHub 公开新增星数排名。
+
+| 排名 | 仓库 | 研究领域 | 近 7 天新增星数 | 总星数 |
+| ---: | --- | --- | ---: | ---: |
+| 1 | [MassLab-SII/WorldAAKit](https://github.com/MassLab-SII/WorldAAKit) | 机器人学习 | +385 | 1,125 |
+| 2 | [commaai/openpilot](https://github.com/commaai/openpilot) | 自动驾驶 | +270 | 67,010 |
+| 3 | [google-deepmind/mujoco](https://github.com/google-deepmind/mujoco) | 仿真 | +255 | 19,496 |
+| 4 | [wangyenjen/MimicNow](https://github.com/wangyenjen/MimicNow) | 人形机器人 | +244 | 392 |
+| 5 | [PhyAgentOS/PhyAgentOS-core](https://github.com/PhyAgentOS/PhyAgentOS-core) | 机器人学习 | +184 | 3,602 |
+| 6 | [dyno-lang/dyno](https://github.com/dyno-lang/dyno) | 综合机器人技术 | +178 | 173 |
+| 7 | [huggingface/lerobot](https://github.com/huggingface/lerobot) | 机器人学习 | +175 | 29,833 |
+| 8 | [visnia-ai/snappy-and-harambot](https://github.com/visnia-ai/snappy-and-harambot) | 机器人学习 | +172 | 209 |
+| 9 | [AYproject/XIAO-Robot-Lab](https://github.com/AYproject/XIAO-Robot-Lab) | 综合机器人技术 | +171 | 174 |
+| 10 | [EvoPhys-AI/PhyStory](https://github.com/EvoPhys-AI/PhyStory) | 机器人学习 | +159 | 164 |
+
+<a href="https://liding-zhang.github.io/trending-robotics/reports/zh/latest.pdf?v=c225c2d58776" target="_blank" rel="noopener"><strong>查看八页中文周报 PDF ↗</strong></a> · [往期报告](https://liding-zhang.github.io/trending-robotics/?lang=zh#reports) · [分享周榜海报](docs/assets/weekly-zh.png) · [下载数据](docs/data.json)
+
+[![本周排行榜和近 30 天趋势](docs/assets/weekly-zh.png)](https://liding-zhang.github.io/trending-robotics/?lang=zh#insights)
+
+## 🚀 新星项目
+
+创建不足 180 天，总星数少于 1,000，近 7 天新增至少 10 颗星。
+
+| 排名 | 仓库 | 研究领域 | 近 7 天新增星数 | 总星数 |
+| ---: | --- | --- | ---: | ---: |
+| 1 | [wangyenjen/MimicNow](https://github.com/wangyenjen/MimicNow) | 人形机器人 | +244 | 392 |
+| 2 | [dyno-lang/dyno](https://github.com/dyno-lang/dyno) | 综合机器人技术 | +178 | 173 |
+| 3 | [visnia-ai/snappy-and-harambot](https://github.com/visnia-ai/snappy-and-harambot) | 机器人学习 | +172 | 209 |
+| 4 | [AYproject/XIAO-Robot-Lab](https://github.com/AYproject/XIAO-Robot-Lab) | 综合机器人技术 | +171 | 174 |
+| 5 | [EvoPhys-AI/PhyStory](https://github.com/EvoPhys-AI/PhyStory) | 机器人学习 | +159 | 164 |
+
+[查看更多新星项目](https://liding-zhang.github.io/trending-robotics/?lang=zh&mode=rising#leaderboard)
+
+## 🧭 按研究领域浏览
+
+| 领域 | 项目数 | 本周榜首 | 榜首新增星数 |
+| --- | ---: | --- | ---: |
+| [自动驾驶](https://liding-zhang.github.io/trending-robotics/?lang=zh&category=Driving#leaderboard) | 34 | [commaai/openpilot](https://github.com/commaai/openpilot) | +270 |
+| [无人机](https://liding-zhang.github.io/trending-robotics/?lang=zh&category=Drones#leaderboard) | 6 | [lucialuka/DroneLab](https://github.com/lucialuka/DroneLab) | +151 |
+| [人形机器人](https://liding-zhang.github.io/trending-robotics/?lang=zh&category=Humanoids#leaderboard) | 86 | [wangyenjen/MimicNow](https://github.com/wangyenjen/MimicNow) | +244 |
+| [足式机器人](https://liding-zhang.github.io/trending-robotics/?lang=zh&category=Legged#leaderboard) | 38 | [dorianborian/sesame-robot](https://github.com/dorianborian/sesame-robot) | +55 |
+| [机器人操作](https://liding-zhang.github.io/trending-robotics/?lang=zh&category=Manipulation#leaderboard) | 65 | [TianyuCodings/NanoSkydive](https://github.com/TianyuCodings/NanoSkydive) | +100 |
+| [规划与控制](https://liding-zhang.github.io/trending-robotics/?lang=zh&category=Planning+%26+Control#leaderboard) | 18 | [AtsushiSakai/PythonRobotics](https://github.com/AtsushiSakai/PythonRobotics) | +106 |
+| [机器人学习](https://liding-zhang.github.io/trending-robotics/?lang=zh&category=Robot+Learning#leaderboard) | 56 | [MassLab-SII/WorldAAKit](https://github.com/MassLab-SII/WorldAAKit) | +385 |
+| [综合机器人技术](https://liding-zhang.github.io/trending-robotics/?lang=zh&category=Robotics#leaderboard) | 45 | [dyno-lang/dyno](https://github.com/dyno-lang/dyno) | +178 |
+| [SLAM 与视觉](https://liding-zhang.github.io/trending-robotics/?lang=zh&category=SLAM+%26+Vision#leaderboard) | 54 | [facebookresearch/map-anything](https://github.com/facebookresearch/map-anything) | +127 |
+| [仿真](https://liding-zhang.github.io/trending-robotics/?lang=zh&category=Simulation#leaderboard) | 89 | [google-deepmind/mujoco](https://github.com/google-deepmind/mujoco) | +255 |
+| [视觉语言动作模型](https://liding-zhang.github.io/trending-robotics/?lang=zh&category=VLA#leaderboard) | 53 | [inclusionAI/qsafe](https://github.com/inclusionAI/qsafe) | +102 |
+
+## 📚 最新论文与代码
+
+- [Driving Through Wildfire Smoke: Closed-Loop Benchmarking and Failure Diagnosis of Vision-Language-Action Models for Autonomous Driving](https://arxiv.org/abs/2612.49912) · [Mi3-Lab/driving-through-weather](https://github.com/Mi3-Lab/driving-through-weather)
+- [PolarFlow: World-Guided Reinforcement Learning via Attraction and Repulsion for One-Step Driving Policies](https://arxiv.org/abs/2612.50734) · [wyh-autonomy/PolarFlow](https://github.com/wyh-autonomy/PolarFlow)
+- [LFO-BTG: A Symbolic Connection Approach for Decoupling Probabilistic VLM Planning and Execution via First-Principles Skills and Typed Behavior Trees](https://arxiv.org/abs/2612.50728) · [katsushi-ikeuchi/LFO-BTG](https://github.com/katsushi-ikeuchi/LFO-BTG)
+- [KineBridge-WAM: Bridging 3D Scene Geometry with Robot Actions via Kinematic 3D Velocity for Occlusion-Robust World Action Models](https://arxiv.org/abs/2612.49933) · [ViTracing/research-kinebridge-wam](https://github.com/ViTracing/research-kinebridge-wam)
+- [RecoverScope: Physical-State Scoped Skill Recovery for Robot-Use Agents](https://arxiv.org/abs/2612.49571) · [Jq-F/RecoverScope](https://github.com/Jq-F/RecoverScope)
+
+[浏览全部论文](https://liding-zhang.github.io/trending-robotics/?lang=zh#papers)
+
+## 📦 最新版本发布
+
+- 2026-12-31 · [bulletphysics/bullet4 · v4.0.0-alpha](https://github.com/bulletphysics/bullet4/releases/tag/v4.0.0-alpha)
+- 2026-12-31 · [terminalworld/OpenRUA · v0.43.0](https://github.com/terminalworld/OpenRUA/releases/tag/v0.43.0)
+- 2026-12-31 · [autonomous-ai/physical-ai · lampos-lamp-voice-30872](https://github.com/autonomous-ai/physical-ai/releases/tag/lampos-lamp-voice-30872)
+- 2026-12-31 · [cyberbotics/webots · nightly\_31\_12\_2026](https://github.com/cyberbotics/webots/releases/tag/nightly_31_12_2026)
+- 2026-12-30 · [lucialuka/DroneLab · v1.4.2](https://github.com/lucialuka/DroneLab/releases/tag/v1.4.2)
+
+[按日期查看版本发布](https://liding-zhang.github.io/trending-robotics/?lang=zh#releases)
+
+## 排名方法与收录范围
+
+我们根据机器人相关主题、研究团队和项目简介搜索 GitHub，再按分类与排除规则筛选仓库。星数变化来自 [GH Archive](https://www.gharchive.org/) 收录的公开事件，通过 [ClickHouse 公共数据集](https://clickhouse.com/docs/getting-started/example-datasets/github) 统计。每个统计周期只包含完整的 UTC 自然日。每次加星计一次，之后取消也不扣除。总星数取自采集时的 GitHub 仓库数据。
+
+新星项目须创建不足 180 天，总星数少于 1,000，近 7 天新增至少 10 颗星。论文索引提取自[机器人 arXiv 日报](https://github.com/Liding-Zhang/robotics-arxiv-digest)收录的 cs.RO 论文摘要中的 GitHub 链接。版本发布列表只展示每个仓库近 30 天内公开发布的最新版本。
+
+每天生成中英文两份 PDF，统计此前 7 个完整的 UTC 自然日。归档按发布日期保留最近 7 期，遇到断更也保留 7 期。同一天的修订会替换原报告。
+
+## 本地运行
+
+```sh
+python -m http.server 8000 --directory docs
+```
+
+打开[中文榜单](http://localhost:8000/?lang=zh)。如需刷新数据并生成报告，请在 Linux 上安装字体和依赖后运行采集脚本。
+
+```sh
+sudo apt-get install fonts-dejavu-core fonts-wqy-microhei
+python -m pip install -r requirements.txt
+python scripts/collect.py
+```
+
+GitHub Actions 每天更新数据，首次未成功发布时会再次尝试。榜单、双语 README 和海报提交到 `main`，PDF 仅保存在 `gh-pages` 的网站快照中。
+
+---
+
+由 [Liding Zhang](https://liding-zhang.github.io/) 创建 · [推荐项目](https://github.com/Liding-Zhang/trending-robotics/issues/new?template=project.yml) · [素材来源](docs/assets/credits.txt) · [MIT 许可证](LICENSE)

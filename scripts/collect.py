@@ -6,7 +6,7 @@ import re
 import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from urllib.parse import quote, urlencode
+from urllib.parse import quote
 
 import requests
 from PIL import Image, ImageDraw, ImageFont
@@ -15,9 +15,9 @@ from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
 if __package__:
-    from .report import Briefing, gain, is_rising, save_reports
+    from .report import Briefing, CJK_FONT, FIELDS_ZH, dashboard_url, gain, is_rising, save_reports
 else:
-    from report import Briefing, gain, is_rising, save_reports
+    from report import Briefing, CJK_FONT, FIELDS_ZH, dashboard_url, gain, is_rising, save_reports
 
 ROOT = Path(__file__).resolve().parents[1]
 TODAY = datetime.now(timezone.utc).date()
@@ -249,12 +249,15 @@ def recent_papers(previous, day):
     return papers
 
 
-def weekly_table(ranking):
-    rows = ["| Rank | Repository | Category | New stars in 7 days | Total stars |",
+def weekly_table(ranking, zh):
+    rows = ["| 排名 | 仓库 | 研究领域 | 近 7 天新增星数 | 总星数 |" if zh else
+            "| Rank | Repository | Category | New stars in 7 days | Total stars |",
             "| ---: | --- | --- | ---: | ---: |"]
     for rank, project in enumerate(ranking, 1):
         name = project["name"]
-        rows.append(f'| {rank} | [{name}]({repository_url(name)}) | {project["category"]} '
+        field = project["category"]
+        label = FIELDS_ZH.get(field, field) if zh else field
+        rows.append(f'| {rank} | [{name}]({repository_url(name)}) | {label} '
                     f'| +{gain(project, 7):,} | {project["stars"]:,} |')
     return "\n".join(rows)
 
@@ -263,7 +266,8 @@ def markdown_text(text):
     return re.sub(r"([\\\[\]*_<>|])", r"\\\1", " ".join(text.split()))
 
 
-def highlights(ranking, papers, day, dashboard):
+def highlights(ranking, papers, day, base, zh):
+    dashboard = dashboard_url(base, zh)
     leaders = {}
     rising = []
     for project in ranking:
@@ -272,19 +276,25 @@ def highlights(ranking, papers, day, dashboard):
             rising.append(project)
     sections = []
     if rising:
-        sections.extend(["## 🚀 Rising stars", "Projects under 180 days old with fewer than 1,000 stars and at least 10 new stars this week.",
-                         weekly_table(rising[:5]), f"[Explore rising projects]({dashboard}?mode=rising#leaderboard)"])
-    rows = ["| Field | Projects | Weekly leader | New stars |", "| --- | ---: | --- | ---: |"]
+        title = "新星项目" if zh else "Rising stars"
+        description = ("创建不足 180 天，总星数少于 1,000，近 7 天新增至少 10 颗星。" if zh else
+                       "Projects under 180 days old with fewer than 1,000 stars and at least 10 new stars this week.")
+        more = "查看更多新星项目" if zh else "Explore rising projects"
+        sections.extend([f"## 🚀 {title}", description, weekly_table(rising[:5], zh),
+                         f"[{more}]({dashboard}&mode=rising#leaderboard)"])
+    rows = ["| 领域 | 项目数 | 本周榜首 | 榜首新增星数 |" if zh else
+            "| Field | Projects | Weekly leader | New stars |", "| --- | ---: | --- | ---: |"]
     for field, project in sorted(leaders.items()):
-        url = dashboard + "?" + urlencode({"category": field}) + "#leaderboard"
+        url = dashboard_url(base, zh, "leaderboard", category=field)
+        label = FIELDS_ZH.get(field, field) if zh else field
         count = sum(p["category"] == field for p in ranking)
         repo = project["name"]
-        rows.append(f"| [{field}]({url}) | {count} | [{repo}]({repository_url(repo)}) | +{gain(project, 7):,} |")
-    sections.extend(["## 🧭 Explore by field", "\n".join(rows)])
+        rows.append(f"| [{label}]({url}) | {count} | [{repo}]({repository_url(repo)}) | +{gain(project, 7):,} |")
+    sections.extend(["## 🧭 按研究领域浏览" if zh else "## 🧭 Explore by field", "\n".join(rows)])
     if papers:
         rows = [f'- [{markdown_text(p["title"])}](https://arxiv.org/abs/{p["id"]}) · '
                 f'[{p["repo"]}]({repository_url(p["repo"])})' for p in papers[:5]]
-        sections.extend(["## 📚 Latest papers with code", "\n".join(rows), f"[Browse all paper links]({dashboard}#papers)"])
+        sections.extend(["## 📚 最新论文与代码" if zh else "## 📚 Latest papers with code", "\n".join(rows), f"[{'浏览全部论文' if zh else 'Browse all paper links'}]({dashboard}#papers)"])
     releases = sorted((p for p in ranking if p.get("release")), key=lambda p: p["release"]["day"], reverse=True)
     if releases:
         rows = []
@@ -293,15 +303,16 @@ def highlights(ranking, papers, day, dashboard):
             tag = project["release"]["tag"]
             url = repository_url(name) + "/releases/tag/" + quote(tag, safe="")
             rows.append(f'- {project["release"]["day"]} · [{name} · {markdown_text(tag)}]({url})')
-        sections.extend(["## 📦 Latest releases", "\n".join(rows), f"[See releases by date]({dashboard}#releases)"])
+        sections.extend(["## 📦 最新版本发布" if zh else "## 📦 Latest releases", "\n".join(rows), f"[{'按日期查看版本发布' if zh else 'See releases by date'}]({dashboard}#releases)"])
     return "\n\n".join(sections)
 
 
-def weekly_card(ranking, start, through, dashboard):
+def weekly_card(ranking, start, through, dashboard, zh):
     image = Image.new("RGB", (1920, 1080), "#090e10")
     draw = ImageDraw.Draw(image)
     bold = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
-    heading = ImageFont.truetype(bold, 69)
+    heading = ImageFont.truetype(CJK_FONT if zh else bold, 69)
+    caption = ImageFont.truetype(CJK_FONT if zh else bold, 27)
     label = ImageFont.truetype(bold, 27)
     name_font = ImageFont.truetype(bold, 38)
     accent, ink, muted = "#b5fa45", "#f0f4f5", "#a1afba"
@@ -309,10 +320,10 @@ def weekly_card(ranking, start, through, dashboard):
         logo = mark.resize((64, 64), Image.Resampling.LANCZOS)
         image.paste(logo, (85, 68), logo)
     draw.text((172, 100), "TRENDING ROBOTICS", font=label, fill=accent, anchor="lm")
-    draw.text((85, 171), "This week in open-source robotics", font=heading, fill=ink)
-    draw.text((85, 283), f"{start:%d %b %Y}  –  {through:%d %b %Y} UTC", font=label, fill=muted)
-    draw.text((1410, 303), "30-DAY TREND", font=label, fill=muted, anchor="mm")
-    draw.text((1798, 303), "7D STARS", font=label, fill=muted, anchor="rm")
+    draw.text((85, 171), "机器人开源趋势周榜" if zh else "This week in open-source robotics", font=heading, fill=ink, stroke_width=2 if zh else 0)
+    draw.text((85, 283), f"{start}  –  {through} UTC" if zh else f"{start:%d %b %Y}  –  {through:%d %b %Y} UTC", font=label, fill=muted)
+    draw.text((1410, 303), "30 天趋势" if zh else "30-DAY TREND", font=caption, fill=muted, anchor="mm")
+    draw.text((1798, 303), "7 天新增" if zh else "7D STARS", font=caption, fill=muted, anchor="rm")
     for index, project in enumerate(ranking[:5], 1):
         y = 361 + 113 * (index - 1)
         draw.rounded_rectangle((85, y, 1835, y + 97), radius=12, fill="#161f20")
@@ -336,7 +347,7 @@ def weekly_card(ranking, start, through, dashboard):
                 pixels.putpixel((x + 4, y + 4), 0)
     side = pixels.width * 5
     image.paste(pixels.resize((side, side), Image.Resampling.NEAREST), (1835-side, 53))
-    image.save(SITE / "assets/weekly.png", optimize=True)
+    image.save(SITE / "assets" / ("weekly-zh.png" if zh else "weekly.png"), optimize=True)
 
 
 
@@ -346,43 +357,111 @@ def publish(projects, papers, day, repository):
     owner, name = repository.split("/")
     dashboard = f"https://{owner.lower()}.github.io/{name}/"
     ranking = sorted(projects, key=lambda p: (-gain(p, 7), -p["stars"], p["name"].lower()))
-    content = Briefing(SITE, dashboard, day).build(ranking, papers)
-    editions = save_reports(SITE, day, content)
+    english = Briefing(SITE, dashboard, day).build(ranking, papers)
+    chinese = Briefing(SITE, dashboard, day, zh=True).build(ranking, papers)
+    editions = save_reports(SITE, day, english, chinese)
     # A corrected PDF can replace the same day's edition under the same filename.
-    report_version = hashlib.sha256(content).hexdigest()[:12]
-    report_url = f"{dashboard}reports/latest.pdf?v={report_version}"
+    report_version = hashlib.sha256(english + chinese).hexdigest()[:12]
     site_data = {
         "date": str(day), "through": str(through), "repository": repository,
         "projects": projects, "papers": papers, "reports": editions,
-        "reportVersion": report_version,
+        "reportVersion": report_version, "fieldsZh": FIELDS_ZH,
     }
     (SITE / "data.json").write_text(json.dumps(site_data, ensure_ascii=False, separators=(",", ":")) + "\n",
                                    encoding="utf-8")
-    weekly_card(ranking, start, through, dashboard)
-    table = weekly_table(ranking[:10])
-    extra = highlights(ranking, papers, day, dashboard)
+    for zh in (False, True):
+        weekly_card(ranking, start, through, dashboard_url(dashboard, zh), zh)
+        write_readme(ranking, papers, day, repository, dashboard, report_version, zh)
+
+
+def write_readme(projects, papers, day, repository, base, version, zh):
+    start, through = day - timedelta(days=7), day - timedelta(days=1)
+    dashboard = dashboard_url(base, zh)
+    report_url = f"{base}reports/{'zh/' if zh else ''}latest.pdf?v={version}"
+    table = weekly_table(projects[:10], zh)
+    extra = highlights(projects, papers, day, base, zh)
     source = repository_url(repository)
     stars = sum(gain(p, 7) for p in projects)
     fields = len({p["category"] for p in projects})
+    languages = "[English](README.md) · **简体中文**" if zh else "**English** · [简体中文](README.zh-CN.md)"
+    summary = (f"**{len(projects):,} 个仓库** · **{fields} 个领域** · **本周新增 {stars:,} 颗星**" if zh else
+               f"**{len(projects):,} repositories** · **{fields} fields** · **{stars:,} new stars this week**")
+    links = [
+        ("今日榜单" if zh else "Daily movers", "&days=1#leaderboard"),
+        ("新星项目" if zh else "Rising stars", "&mode=rising#leaderboard"),
+        ("项目对比" if zh else "Compare projects", "#insights"),
+        ("论文" if zh else "Papers", "#papers"),
+        ("版本发布" if zh else "Releases", "#releases"),
+    ]
+    navigation = " &nbsp; · &nbsp; ".join(f"[{text}]({dashboard}{path})" for text, path in links)
+    dashboard_badge = quote("在线榜单" if zh else "Live_dashboard")
+    pdf_badge = quote("查看中文周报_PDF" if zh else "View_weekly_PDF")
+    suggest_badge = quote("推荐项目" if zh else "Suggest_a_project")
     readme = f"""<div align="center">
+
+{languages}
 
 <a href="{dashboard}"><img src="docs/assets/banner.jpg" alt="Trending Robotics — GitHub trends, papers and releases for open-source robotics" width="100%"></a>
 
-[![Dashboard](https://img.shields.io/badge/Live_dashboard-101512?style=for-the-badge&logo=githubpages&logoColor=B5FA45)]({dashboard})
-<a href="{report_url}" target="_blank" rel="noopener"><img alt="View weekly PDF" src="https://img.shields.io/badge/View_weekly_PDF-B5FA45?style=for-the-badge&amp;logo=readthedocs&amp;logoColor=101512"></a>
-[![Suggest a project](https://img.shields.io/badge/Suggest_a_project-101512?style=for-the-badge&logo=github&logoColor=white)]({source}/issues/new?template=project.yml)
+[![Dashboard](https://img.shields.io/badge/{dashboard_badge}-101512?style=for-the-badge&logo=githubpages&logoColor=B5FA45)]({dashboard})
+<a href="{report_url}" target="_blank" rel="noopener"><img alt="{'查看中文周报 PDF' if zh else 'View weekly PDF'}" src="https://img.shields.io/badge/{pdf_badge}-B5FA45?style=for-the-badge&amp;logo=readthedocs&amp;logoColor=101512"></a>
+[![Suggest a project](https://img.shields.io/badge/{suggest_badge}-101512?style=for-the-badge&logo=github&logoColor=white)]({source}/issues/new?template=project.yml)
 
 [![Daily update]({source}/actions/workflows/publish.yml/badge.svg)]({source}/actions/workflows/publish.yml)
 [![Stars](https://img.shields.io/github/stars/{repository}?style=flat&color=8acc38)]({source}/stargazers)
 [![Forks](https://img.shields.io/github/forks/{repository}?style=flat)]({source}/forks)
 [![License](https://img.shields.io/badge/license-MIT-57616b)](LICENSE)
 
-**{len(projects):,} repositories** &nbsp; · &nbsp; **{fields} fields** &nbsp; · &nbsp; **{stars:,} new stars this week**
+{summary}
 
-[Daily movers]({dashboard}?days=1#leaderboard) &nbsp; · &nbsp; [Rising stars]({dashboard}?mode=rising#leaderboard) &nbsp; · &nbsp; [Compare projects]({dashboard}#insights) &nbsp; · &nbsp; [Papers]({dashboard}#papers) &nbsp; · &nbsp; [Releases]({dashboard}#releases)
+{navigation}
 
 </div>
+"""
+    if zh:
+        readme += f"""
+## 机器人开源趋势周榜
 
+**{start:%Y年%m月%d日} 至 {through:%Y年%m月%d日} UTC** · 按 GitHub 公开新增星数排名。
+
+{table}
+
+<a href="{report_url}" target="_blank" rel="noopener"><strong>查看八页中文周报 PDF ↗</strong></a> · [往期报告]({dashboard}#reports) · [分享周榜海报](docs/assets/weekly-zh.png) · [下载数据](docs/data.json)
+
+[![本周排行榜和近 30 天趋势](docs/assets/weekly-zh.png)]({dashboard}#insights)
+
+{extra}
+
+## 排名方法与收录范围
+
+我们根据机器人相关主题、研究团队和项目简介搜索 GitHub，再按分类与排除规则筛选仓库。星数变化来自 [GH Archive](https://www.gharchive.org/) 收录的公开事件，通过 [ClickHouse 公共数据集](https://clickhouse.com/docs/getting-started/example-datasets/github) 统计。每个统计周期只包含完整的 UTC 自然日。每次加星计一次，之后取消也不扣除。总星数取自采集时的 GitHub 仓库数据。
+
+新星项目须创建不足 180 天，总星数少于 1,000，近 7 天新增至少 10 颗星。论文索引提取自[机器人 arXiv 日报](https://github.com/Liding-Zhang/robotics-arxiv-digest)收录的 cs.RO 论文摘要中的 GitHub 链接。版本发布列表只展示每个仓库近 30 天内公开发布的最新版本。
+
+每天生成中英文两份 PDF，统计此前 7 个完整的 UTC 自然日。归档按发布日期保留最近 7 期，遇到断更也保留 7 期。同一天的修订会替换原报告。
+
+## 本地运行
+
+```sh
+python -m http.server 8000 --directory docs
+```
+
+打开[中文榜单](http://localhost:8000/?lang=zh)。如需刷新数据并生成报告，请在 Linux 上安装字体和依赖后运行采集脚本。
+
+```sh
+sudo apt-get install fonts-dejavu-core fonts-wqy-microhei
+python -m pip install -r requirements.txt
+python scripts/collect.py
+```
+
+GitHub Actions 每天更新数据，首次未成功发布时会再次尝试。榜单、双语 README 和海报提交到 `main`，PDF 仅保存在 `gh-pages` 的网站快照中。
+
+---
+
+由 [Liding Zhang](https://liding-zhang.github.io/) 创建 · [推荐项目]({source}/issues/new?template=project.yml) · [素材来源](docs/assets/credits.txt) · [MIT 许可证](LICENSE)
+"""
+    else:
+        readme += f"""
 ## This week in robotics
 
 **{start:%d %b %Y} – {through:%d %b %Y} UTC** · Ranked by public GitHub star events.
@@ -401,7 +480,7 @@ The collector selects candidates from GitHub Search using robotics topics, resea
 
 Rising projects are less than 180 days old as of the snapshot, have fewer than 1,000 total stars, and gained at least 10 stars in the latest seven days. The paper index uses GitHub URLs from cs.RO abstracts in the [Robotics arXiv Digest](https://github.com/Liding-Zhang/robotics-arxiv-digest). Each project shows its latest public GitHub release within the past 30 days.
 
-Each daily PDF covers the previous seven complete UTC days. The archive keeps the seven most recent editions, even if a day is skipped. A correction replaces the edition for that date.
+Each daily PDF is available in English and Simplified Chinese and covers the previous seven complete UTC days. The archive keeps the seven most recent editions, even if a day is skipped. A correction replaces the edition for that date.
 
 ## Run locally
 
@@ -409,9 +488,10 @@ Each daily PDF covers the previous seven complete UTC days. The archive keeps th
 python -m http.server 8000 --directory docs
 ```
 
-Open [localhost:8000](http://localhost:8000). To refresh the bundled dataset, install the dependencies and run the collector on Linux with DejaVu Sans installed.
+Open [localhost:8000](http://localhost:8000). To refresh the bundled dataset, install the dependencies and run the collector on Linux with DejaVu Sans and WenQuanYi Micro Hei installed.
 
 ```sh
+sudo apt-get install fonts-dejavu-core fonts-wqy-microhei
 python -m pip install -r requirements.txt
 python scripts/collect.py
 ```
@@ -422,7 +502,7 @@ GitHub Actions refreshes the data daily, with a second attempt if the first snap
 
 Created by [Liding Zhang](https://liding-zhang.github.io/) · [Suggest a project]({source}/issues/new?template=project.yml) · [Artwork credits](docs/assets/credits.txt) · [MIT License](LICENSE)
 """
-    (ROOT / "README.md").write_text(readme, encoding="utf-8")
+    (ROOT / ("README.zh-CN.md" if zh else "README.md")).write_text(readme, encoding="utf-8")
 
 
 def main():

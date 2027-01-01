@@ -239,3 +239,32 @@ dialog .item-meta { overflow-wrap: anywhere; }
   .header-inner .github { gap: 5px; font-size: 11px; }
   .stats dd { font-size: 18px; }
 }
+
+.header-actions { display: flex; gap: 14px; align-items: center; }
+#locale {
+  display: grid; place-items: center; width: 42px; height: 42px; padding: 0;
+  border: 1px solid transparent; border-radius: 6px; background: transparent;
+}
+#locale:hover, #locale:focus-visible { color: var(--accent); border-color: #3b4e39; background: #19221c; }
+.hero b { font-weight: inherit; }
+html:lang(zh) h1 { font-size: clamp(48px, 5.6vw, 76px); line-height: 1.12; letter-spacing: -.035em; }
+html:lang(zh) .subtitle { max-width: min(21em, 100%); text-wrap: balance; }
+html:lang(zh) .eyebrow { letter-spacing: .14em; }
+html:lang(zh) h2, html:lang(zh) h3 { letter-spacing: 0; }
+html:lang(zh) .stats dd { font-size: clamp(16px, 1.8vw, 27px); }
+html:lang(zh) #updated { text-wrap: balance; }
+@media (max-width: 1000px) {
+  .header-actions { gap: 4px; }
+  .header-inner .github span, .header-inner .github small { display: none; }
+  .header-inner .github { width: 40px; height: 40px; font-size: 21px; padding: 0; }
+}
+@media (max-width: 700px) {
+  html:lang(zh) .hero h1 { font-size: 42px; }
+  html:lang(zh) .stats dd { font-size: 19px; }
+  html:lang(zh) #updated { font-size: 15px; }
+}
+@media (max-width: 370px) {
+  .header-inner .mark { width: 28px; height: 28px; }
+  .header-inner .brand { font-size: 14px; }
+  nav a { font-size: 10px; }
+}

@@ -2,7 +2,59 @@
 
 const get = (id) => document.getElementById(id);
 const format = new Intl.NumberFormat("en-US");
-const dateFormat = new Intl.DateTimeFormat("en", { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" });
+let dateFormat;
+let chinese = false;
+let snapshot;
+const t = (en, zh) => chinese ? zh : en;
+const categoryName = name => t(name, snapshot?.fieldsZh?.[name] || name);
+const starsLabel = days => t(days + "D stars", days + " 天新增");
+
+function preferredLanguage() {
+  const lang = new URLSearchParams(location.search).get("lang");
+  if (lang === "zh" || lang === "en") return lang;
+  try { return localStorage.getItem("trending-language") || "en"; }
+  catch { return "en"; }
+}
+
+function setLanguage(lang) {
+  chinese = lang === "zh";
+  document.documentElement.lang = t("en", "zh-Hans");
+  document.title = t("Trending Robotics · Open-source robotics leaderboard", "机器人开源趋势 · Trending Robotics");
+  dateFormat = new Intl.DateTimeFormat(document.documentElement.lang,
+    { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" });
+  const toggle = get("locale");
+  toggle.hidden = false;
+  toggle.title = t("切换到中文", "Switch to English");
+  toggle.setAttribute("aria-label", toggle.title);
+  document.querySelectorAll("[data-zh]").forEach(node => {
+    node.dataset.en ??= node.textContent;
+    node.textContent = t(node.dataset.en, node.dataset.zh);
+  });
+  document.querySelectorAll("[data-zh-label]").forEach(node => {
+    node.dataset.enLabel ??= node.getAttribute("aria-label");
+    node.setAttribute("aria-label", t(node.dataset.enLabel, node.dataset.zhLabel));
+  });
+  document.querySelectorAll("#methodology [lang]").forEach(node => {
+    node.hidden = node.lang !== document.documentElement.lang;
+  });
+  updateNavigation();
+  document.querySelectorAll(".brand").forEach(anchor => { anchor.href = "?lang=" + lang; });
+  document.querySelector("a.report").href = reportUrl("latest", snapshot?.reportVersion);
+  get("poster").href = t("assets/weekly.png", "assets/weekly-zh.png");
+  get("search").placeholder = t("Search repositories", "搜索仓库");
+  if (!snapshot) return;
+  get("updated").textContent = dateFormat.format(new Date(snapshot.through)) + " UTC";
+  for (const option of get("categories").options) {
+    if (option.value) option.text = categoryName(option.value);
+  }
+  [...get("compare-picks").children].forEach((select, index) => {
+    select.setAttribute("aria-label", t("Compare repository ", "对比仓库 ") + (index + 1));
+    if (index) select.options[0].text = t("None", "不选择");
+  });
+  fieldMap(snapshot.projects);
+  render(snapshot);
+  get("compare-picks").dispatchEvent(new Event("change"));
+}
 const state = { days: 7, mode: "all", limit: 15 };
 const views = {
   leaderboard: ["Leaderboard", "Ranked by new GitHub stars in complete UTC days."],
@@ -10,6 +62,13 @@ const views = {
   reports: ["PDF reports", "Browse the seven most recent editions. Each covers seven complete UTC days."],
   papers: ["Papers with code", "GitHub links from the past 30 days of cs.RO abstracts in the Robotics arXiv Digest."],
   releases: ["Recent releases", "The latest release per project in the past 30 days, sorted by date."],
+};
+const viewsZh = {
+  leaderboard: ["排行榜", "按完整 UTC 自然日内新增的 GitHub 星数排名。"],
+  insights: ["趋势分析", "对比项目热度，了解哪些研究领域正受到关注。"],
+  reports: ["PDF 报告", "保留最近 7 期，每期涵盖此前 7 个完整的 UTC 自然日。"],
+  papers: ["论文与代码", "收录机器人 arXiv 日报近 30 天 cs.RO 论文摘要中的 GitHub 链接。"],
+  releases: ["版本发布", "按日期排列，展示每个项目近 30 天内发布的最新版本。"],
 };
 const gain = (project, days) => project.history.slice(-days).reduce((sum, count) => sum + count, 0);
 
@@ -35,7 +94,7 @@ function sparkline(history, through) {
   graph.width = 176;
   graph.height = 54;
   graph.setAttribute("role", "img");
-  graph.setAttribute("aria-label", "New stars on each of the last 30 days, oldest first: " + history.join(", "));
+  graph.setAttribute("aria-label", t("New stars on each of the last 30 days, oldest first: ", "近 30 天每日新增星数（从早到晚）") + history.join(", "));
   const ctx = graph.getContext("2d");
   const max = Math.max(1, ...history);
   ctx.strokeStyle = "#a6d95f";
@@ -74,8 +133,8 @@ function projectRow(project, index, through) {
     details.append(paper);
   }
   details.append(element("div", project.about, "about"));
-  const button = element("button", "View trends", "view-details");
-  button.setAttribute("aria-label", "View trends for " + project.name);
+  const button = element("button", t("View trends", "查看趋势"), "view-details");
+  button.setAttribute("aria-label", t("View trends for ", "查看趋势 · ") + project.name);
   button.addEventListener("click", () => showDetails(project, through));
   const metadata = element("div", "", "project-meta");
   if (project.language) metadata.append(element("span", project.language));
@@ -89,7 +148,7 @@ function projectRow(project, index, through) {
   const projectCell = element("td");
   projectCell.append(identity);
   const category = element("td", "", "category-cell");
-  category.append(element("span", project.category, "category"));
+  category.append(element("span", categoryName(project.category), "category"));
   const count = gain(project, state.days);
   const trend = element("td", "", "trend-cell");
   trend.append(sparkline(project.history, through));
@@ -116,23 +175,23 @@ function releaseItem(project) {
   item.append(element("p", project.name));
   const metadata = element("div", "", "item-meta");
   metadata.append(link(tag + " ↗", repoUrl(project.name) + "/releases/tag/" + encodeURIComponent(tag)),
-    element("span", project.category), element("span", day + " UTC"));
+    element("span", categoryName(project.category)), element("span", day + " UTC"));
   item.append(metadata);
   return item;
 }
 
 function reportUrl(edition, version) {
-  return "reports/" + edition + ".pdf" + (version ? "?v=" + encodeURIComponent(version) : "");
+  return t("reports/", "reports/zh/") + edition + ".pdf" + (version ? "?v=" + encodeURIComponent(version) : "");
 }
 
 function reportItem(day, version) {
   const entry = element("li", "", "edition");
   const issued = dateFormat.format(new Date(day));
-  const preview = link("View PDF ↗", reportUrl(day, version));
+  const preview = link(t("View PDF ↗", "查看中文 PDF ↗"), reportUrl(day, version));
   preview.target = "_blank";
   preview.rel = "noopener";
   preview.className = "button";
-  entry.append(element("strong", issued + " · Weekly report"), preview);
+  entry.append(element("strong", issued + t(" · Weekly report", " · 机器人开源周报")), preview);
   return entry;
 }
 
@@ -145,19 +204,19 @@ function showDetails(project, through) {
   const stats = element("dl", "", "stats");
   for (const days of [1, 7, 30, 0]) {
     const wrapper = element("div");
-    wrapper.append(element("dt", days ? days + "D stars" : "All stars"),
+    wrapper.append(element("dt", days ? starsLabel(days) : t("All stars", "总星数")),
       element("dd", days ? "+" + format.format(gain(project, days)) : format.format(project.stars)));
     stats.append(wrapper);
   }
   const links = element("div", "", "item-meta");
   links.append(link("GitHub ↗", repoUrl(project.name)));
   if (project.arxiv) links.append(link("arXiv ↗", "https://arxiv.org/abs/" + project.arxiv));
-  if (project.release) links.append(link("Release " + project.release.tag + " ↗",
+  if (project.release) links.append(link(t("Release ", "版本 ") + project.release.tag + " ↗",
     repoUrl(project.name) + "/releases/tag/" + encodeURIComponent(project.release.tag)));
   const canvas = element("canvas");
-  canvas.setAttribute("aria-label", "New stars per day over the last 30 days");
-  body.replaceChildren(element("span", project.category, "category"), title, element("p", project.about),
-    stats, element("p", "Daily star events · 30 days"), canvas, links);
+  canvas.setAttribute("aria-label", t("New stars per day over the last 30 days", "近 30 天每日新增星数"));
+  body.replaceChildren(element("span", categoryName(project.category), "category"), title, element("p", project.about),
+    stats, element("p", t("Daily star events · 30 days", "每日新增星数 · 近 30 天")), canvas, links);
   modal.showModal();
   drawSeries(canvas, [project], through);
 }
@@ -189,7 +248,7 @@ function drawSeries(canvas, projects, through) {
     ctx.stroke();
   }
   ctx.textAlign = "center";
-  const label = new Intl.DateTimeFormat("en", { month: "short", day: "numeric", timeZone: "UTC" });
+  const label = new Intl.DateTimeFormat(document.documentElement.lang, { month: "short", day: "numeric", timeZone: "UTC" });
   for (const i of width < 480 ? [0, 14, 29] : [0, 7, 14, 21, 29]) {
     ctx.fillText(label.format(new Date(Date.parse(through) - (29 - i) * 86400000)), x(i), height - 5);
   }
@@ -204,12 +263,12 @@ function drawSeries(canvas, projects, through) {
 }
 
 const fieldGroups = [
-  { label: "Learning", color: "#b5fa45", fields: ["Robot Learning", "VLA"] },
-  { label: "Simulation & control", color: "#37e2c1", fields: ["Simulation", "Planning & Control"] },
-  { label: "Perception & driving", color: "#59baff", fields: ["SLAM & Vision", "Driving"] },
-  { label: "Robot platforms", color: "#bc98ff", fields: ["Humanoids", "Legged", "Drones"] },
-  { label: "Manipulation", color: "#ff9580", fields: ["Manipulation"] },
-  { label: "General robotics", color: "#ffcb60", fields: ["Robotics"] },
+  { label: "Learning", zh: "机器人学习", color: "#b5fa45", fields: ["Robot Learning", "VLA"] },
+  { label: "Simulation & control", zh: "仿真与控制", color: "#37e2c1", fields: ["Simulation", "Planning & Control"] },
+  { label: "Perception & driving", zh: "感知与驾驶", color: "#59baff", fields: ["SLAM & Vision", "Driving"] },
+  { label: "Robot platforms", zh: "机器人平台", color: "#bc98ff", fields: ["Humanoids", "Legged", "Drones"] },
+  { label: "Manipulation", zh: "机器人操作", color: "#ff9580", fields: ["Manipulation"] },
+  { label: "General robotics", zh: "综合机器人技术", color: "#ffcb60", fields: ["Robotics"] },
 ];
 
 function fieldMap(projects) {
@@ -227,9 +286,9 @@ function fieldMap(projects) {
   for (const group of fieldGroups) {
     const names = group.fields.filter(name => totals.has(name));
     if (!names.length) continue;
-    const key = element("span", group.label);
+    const key = element("span", t(group.label, group.zh));
     key.style.setProperty("--field-color", group.color);
-    key.title = names.join(", ");
+    key.title = names.map(categoryName).join(t(", ", "、"));
     legend.append(key);
     for (const name of names) groups.set(name, group);
   }
@@ -238,19 +297,20 @@ function fieldMap(projects) {
   function split(items, parent, width, height) {
     if (items.length === 1) {
       const field = items[0];
-      const tile = link("", "?category=" + encodeURIComponent(field.name) + "#leaderboard");
+      const tile = link("", "?lang=" + t("en", "zh") + "&category=" + encodeURIComponent(field.name) + "#leaderboard");
       const group = groups.get(field.name);
       const diff = field.stars - field.prior;
       const direction = diff > 0 ? "↑" : diff < 0 ? "↓" : "→";
       const change = field.prior ? direction + " " + percent.format(Math.abs(diff) / field.prior)
-        : field.stars ? "New" : "→ 0%";
+        : field.stars ? t("New", "新增") : "→ 0%";
       const stats = element("span", "", "field-stats");
       stats.append(element("b", "+" + format.format(field.stars)), element("span", change, "field-change"));
-      tile.append(element("strong", field.name), stats);
+      tile.append(element("strong", categoryName(field.name)), stats);
       tile.style.setProperty("--field-color", group?.color || "#9db2c7");
       if (field === fields.at(-1) && fields.length % 2) tile.style.gridColumn = "1 / -1";
-      tile.title = field.name + " · " + (group?.label || "Other") + " · " +
-        format.format(field.stars) + " new stars this week, " + format.format(field.prior) + " last week";
+      tile.title = categoryName(field.name) + " · " + t(group?.label || "Other", group?.zh || "其他") + " · " +
+        t(format.format(field.stars) + " new stars this week, " + format.format(field.prior) + " last week",
+          "本周新增 " + format.format(field.stars) + " 颗星，上周新增 " + format.format(field.prior) + " 颗星");
       tile.setAttribute("aria-label", tile.title);
       parent.append(tile);
       return;
@@ -281,7 +341,6 @@ function setupInsights(data) {
   const leaders = [...data.projects].sort((a, b) => gain(b, 7) - gain(a, 7)).slice(0, 3);
   leaders.forEach((leader, index) => {
     const select = element("select");
-    select.setAttribute("aria-label", "Compare repository " + (index + 1));
     if (index) select.add(new Option("None", ""));
     for (const name of byName.keys()) select.add(new Option(name, name));
     select.value = leader.name;
@@ -299,14 +358,13 @@ function setupInsights(data) {
   }
   choices.addEventListener("change", compare);
   new ResizeObserver(compare).observe(get("comparison"));
-  fieldMap(data.projects);
 }
 
 function render(data) {
   const hash = location.hash.slice(1);
   const view = Object.hasOwn(views, hash) ? hash : "leaderboard";
   const leaderboard = view === "leaderboard";
-  const [title, description] = views[view];
+  const [title, description] = t(views, viewsZh)[view];
   get("board-title").textContent = title;
   get("board-description").textContent = description;
   document.querySelectorAll("[data-view]").forEach((item) => {
@@ -322,7 +380,8 @@ function render(data) {
     for (const id of ["results", "list", "status"]) get(id).hidden = true;
     return;
   }
-  const placeholder = leaderboard ? "Search repositories" : "Search " + view;
+  const placeholder = t(leaderboard ? "Search repositories" : "Search " + view,
+    view === "papers" ? "搜索论文" : view === "releases" ? "搜索版本" : "搜索仓库");
   get("search").placeholder = placeholder;
   get("search").setAttribute("aria-label", placeholder);
   const query = get("search").value.trim().toLowerCase();
@@ -334,7 +393,7 @@ function render(data) {
   } else if (view === "papers") {
     items = data.papers.filter((p) => matches([p.title, p.repo, p.id].join(" ")));
   } else if (view === "releases") {
-    items = data.projects.filter((p) => p.release && matches([p.name, p.category, p.release.tag].join(" ")))
+    items = data.projects.filter((p) => p.release && matches([p.name, p.category, data.fieldsZh?.[p.category], p.release.tag].join(" ")))
       .sort((a, b) => b.release.day.localeCompare(a.release.day) || a.name.localeCompare(b.name));
   } else {
     const category = get("categories").value;
@@ -343,13 +402,13 @@ function render(data) {
     items = data.projects.filter((p) =>
       (!category || p.category === category) &&
       (!language || p.language === language) &&
-      matches([p.name, p.about, p.category, p.language].join(" ")) &&
+      matches([p.name, p.about, p.category, data.fieldsZh?.[p.category], p.language].join(" ")) &&
       (state.mode === "all" || (p.stars < 1000 && gain(p, 7) >= 10 &&
         (today - Date.parse(p.created)) / 86400000 < 180))
     ).sort((a, b) => gain(b, state.days) - gain(a, state.days) || b.stars - a.stars || a.name.localeCompare(b.name));
   }
   const visible = items.slice(0, state.limit);
-  get("period-label").textContent = state.days + "D stars";
+  get("period-label").textContent = starsLabel(state.days);
   get("rows").replaceChildren(...(leaderboard ? visible.map((p, index) => projectRow(p, index, data.through)) : []));
   const itemRenderers = {
     papers: paperItem, releases: releaseItem,
@@ -359,13 +418,29 @@ function render(data) {
   get("results").hidden = !leaderboard || !items.length;
   get("list").hidden = leaderboard || !items.length;
   get("status").hidden = Boolean(items.length);
-  get("status").textContent = query || leaderboard ? "No results match your filters." : "No entries in this snapshot.";
-  get("shown").textContent = items.length ? "Showing " + format.format(visible.length) + " of " + format.format(items.length) : "";
+  get("status").textContent = query || leaderboard
+    ? t("No results match your filters.", "没有符合筛选条件的结果。")
+    : t("No entries in this snapshot.", "本期暂无内容。");
+  get("shown").textContent = items.length
+    ? t("Showing " + format.format(visible.length) + " of " + format.format(items.length),
+        "已显示 " + format.format(visible.length) + " 条，共 " + format.format(items.length) + " 条") : "";
   get("more").hidden = visible.length === items.length;
 }
 
+const navigation = [...document.querySelectorAll("nav a, .hero .primary")];
+
+function updateNavigation() {
+  for (const anchor of navigation) {
+    const url = new URL(location.href);
+    url.searchParams.delete("q");
+    url.searchParams.set("lang", t("en", "zh"));
+    url.hash = anchor.hash;
+    anchor.href = url.href;
+  }
+}
+
 function updateUrl() {
-  const params = new URLSearchParams();
+  const params = new URLSearchParams({lang: t("en", "zh")});
   if (state.days !== 7) params.set("days", state.days);
   if (state.mode === "rising") params.set("mode", state.mode);
   if (get("categories").value) params.set("category", get("categories").value);
@@ -374,6 +449,7 @@ function updateUrl() {
   const url = new URL(location.href);
   url.search = params.toString();
   history.replaceState(null, "", url);
+  updateNavigation();
 }
 
 function restoreFilters() {
@@ -395,11 +471,20 @@ function restoreFilters() {
 }
 
 async function init() {
+  setLanguage(preferredLanguage());
+  get("locale").addEventListener("click", () => {
+    const lang = t("zh", "en");
+    try { localStorage.setItem("trending-language", lang); } catch { /* URL still works. */ }
+    const url = new URL(location.href);
+    url.searchParams.set("lang", lang);
+    history.replaceState(null, "", url);
+    setLanguage(lang);
+  });
   try {
     const response = await fetch("data.json", { cache: "no-cache" });
     if (!response.ok) throw new Error("Unable to load the data");
     const data = await response.json();
-    document.querySelector("a.report").href = reportUrl("latest", data.reportVersion);
+    snapshot = data;
     setupInsights(data);
     const categories = [...new Set(data.projects.map((p) => p.category))].sort();
     for (const name of categories) get("categories").add(new Option(name, name));
@@ -409,7 +494,6 @@ async function init() {
     get("project-count").textContent = format.format(data.projects.length);
     get("category-count").textContent = categories.length;
     get("star-count").textContent = format.format(data.projects.reduce((sum, p) => sum + gain(p, 7), 0));
-    get("updated").textContent = dateFormat.format(new Date(data.through)) + " UTC";
     get("updated").title = data.through + " UTC";
     document.querySelectorAll("[data-repo-link]").forEach((item) => {
       item.href = repoUrl(data.repository) + item.dataset.repoLink;
@@ -433,21 +517,22 @@ async function init() {
     get("categories").addEventListener("change", reset);
     get("languages").addEventListener("change", reset);
     get("more").addEventListener("click", () => { state.limit += 15; render(data); });
-    document.querySelectorAll("a[href^='#']").forEach((anchor) => {
-      anchor.addEventListener("click", () => {
-        const url = new URL(location.href);
-        url.searchParams.delete("q");
-        url.hash = anchor.hash;
-        anchor.href = url.href;
-      });
-    });
-    window.addEventListener("popstate", () => {
+    function navigate() {
       restoreFilters();
       state.limit = 15;
-      render(data);
+      setLanguage(preferredLanguage());
       get("leaderboard").scrollIntoView();
-    });
-    render(data);
+    }
+    for (const anchor of navigation) {
+      anchor.addEventListener("click", event => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        if (anchor.href !== location.href) history.pushState(null, "", anchor.href);
+        navigate();
+      });
+    }
+    window.addEventListener("popstate", navigate);
+    setLanguage(preferredLanguage());
     if (location.hash === "#methodology") {
       get("methodology").open = true;
       get("methodology").scrollIntoView();
@@ -456,7 +541,9 @@ async function init() {
     }
   } catch (error) {
     get("status").hidden = false;
-    get("status").textContent = "The dataset failed to load. View the PDF for the latest rankings.";
+    get("status").dataset.en = "The dataset failed to load. View the PDF for the latest rankings.";
+    get("status").dataset.zh = "数据加载失败，请打开 PDF 查看最新排名。";
+    get("status").textContent = t(get("status").dataset.en, get("status").dataset.zh);
     console.error(error);
   }
 }
