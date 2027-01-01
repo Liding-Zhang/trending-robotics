@@ -3,7 +3,7 @@ from collections import Counter
 from datetime import date, timedelta
 from io import BytesIO
 from pathlib import Path
-from urllib.parse import quote, urlencode, urlparse
+from urllib.parse import quote, urlencode
 
 from reportlab.graphics import renderPDF
 from reportlab.graphics.barcode.qr import QrCodeWidget
@@ -48,7 +48,7 @@ class Briefing:
         self.output = BytesIO()
         self.canvas = Canvas(self.output, pagesize=A4, invariant=True, pageCompression=1)
         self.canvas.setDateFormatter(lambda *_: day.strftime("D:%Y%m%d000000Z"))
-        self.canvas.setAuthor("Liding Zhang")
+        self.canvas.setAuthor("Trending Robotics")
         self.canvas.setSubject("Weekly GitHub activity, research papers and releases in open-source robotics")
         self.canvas.setTitle(f"Trending Robotics | Weekly report | {day}")
         self.dashboard = dashboard
@@ -89,11 +89,11 @@ class Briefing:
         self.text(39, 229, self.period, 14, "#CFD9D7")
         self.block(39, 666, 515, 1, "#465250")
         self.text(39, 704, "PROJECTS     /     RESEARCH     /     RELEASES", 10, LIME, True)
-        self.text(39, 745, "Liding Zhang", 15, "#FFFFFF", True)
-        website = urlparse(self.dashboard)
-        self.text(39, 766, website.netloc + website.path, 10, "#B3C0C0", url=self.dashboard)
+        self.text(39, 745, "Explore Trending Robotics ↗", 15, "#FFFFFF", True, url=self.dashboard)
+        self.text(39, 766, "Compare projects and track daily rankings.", 10, "#B3C0C0")
         self.block(470, 692, 84, 84, "#FFFFFF")
         renderPDF.draw(qr_code(self.dashboard, 84), self.canvas, 470, HEIGHT-776)
+        self.canvas.linkURL(self.dashboard, (470, HEIGHT-776, 554, HEIGHT-692))
 
     def page(self, title, subtitle):
         self.canvas.showPage()
@@ -103,7 +103,7 @@ class Briefing:
         self.text(39, 101, title, 26, bold=True)
         self.text(40, 124, subtitle, 9.3, SOFT)
         self.block(40, 786, 515, 1, "#CBD6D4")
-        self.text(40, 805, "Liding Zhang    /    Open interactive dashboard", 8, GREEN, url=self.dashboard)
+        self.text(40, 805, "Open interactive dashboard ↗", 8, GREEN, url=self.dashboard)
         self.text(555, 805, f"{self.canvas.getPageNumber():02}", 9, SOFT, right=True)
 
     def chart(self, values, y, height, color=GREEN):
