@@ -3,7 +3,7 @@
 <a href="https://liding-zhang.github.io/trending-robotics/"><img src="docs/assets/banner.jpg" alt="Trending Robotics — GitHub trends, papers and releases for open-source robotics" width="100%"></a>
 
 [![Dashboard](https://img.shields.io/badge/Live_dashboard-101512?style=for-the-badge&logo=githubpages&logoColor=B5FA45)](https://liding-zhang.github.io/trending-robotics/)
-[![Download PDF](https://img.shields.io/badge/Download_weekly_PDF-B5FA45?style=for-the-badge&logo=readthedocs&logoColor=101512)](https://github.com/Liding-Zhang/trending-robotics/raw/main/docs/reports/latest.pdf)
+<a href="https://liding-zhang.github.io/trending-robotics/reports/latest.pdf" target="_blank" rel="noopener"><img alt="View weekly PDF" src="https://img.shields.io/badge/View_weekly_PDF-B5FA45?style=for-the-badge&amp;logo=readthedocs&amp;logoColor=101512"></a>
 [![Suggest a project](https://img.shields.io/badge/Suggest_a_project-101512?style=for-the-badge&logo=github&logoColor=white)](https://github.com/Liding-Zhang/trending-robotics/issues/new?template=project.yml)
 
 [![Daily update](https://github.com/Liding-Zhang/trending-robotics/actions/workflows/publish.yml/badge.svg)](https://github.com/Liding-Zhang/trending-robotics/actions/workflows/publish.yml)
@@ -34,7 +34,7 @@
 | 9 | [AYproject/XIAO-Robot-Lab](https://github.com/AYproject/XIAO-Robot-Lab) | Robotics | +171 | 174 |
 | 10 | [EvoPhys-AI/PhyStory](https://github.com/EvoPhys-AI/PhyStory) | Robot Learning | +159 | 164 |
 
-[**Download the eight-page PDF**](https://github.com/Liding-Zhang/trending-robotics/raw/main/docs/reports/latest.pdf) · [Past seven days](https://liding-zhang.github.io/trending-robotics/#reports) · [Share the weekly poster](docs/assets/weekly.png) · [Download JSON](docs/data.json)
+<a href="https://liding-zhang.github.io/trending-robotics/reports/latest.pdf" target="_blank" rel="noopener"><strong>View the eight-page PDF ↗</strong></a> · [Past seven days](https://liding-zhang.github.io/trending-robotics/#reports) · [Share the weekly poster](docs/assets/weekly.png) · [Download JSON](docs/data.json)
 
 [![Weekly leaderboard and 30-day trend chart](docs/assets/weekly.png)](https://liding-zhang.github.io/trending-robotics/#insights)
 
@@ -88,8 +88,7 @@ Projects under 180 days old with fewer than 1,000 stars and at least 10 new star
 
 [See releases by date](https://liding-zhang.github.io/trending-robotics/#releases)
 
-<details>
-<summary><strong>Methodology and coverage</strong></summary>
+## Methodology and coverage
 
 The collector selects candidates from GitHub Search using robotics topics, research groups, and repository descriptions, then applies category and exclusion rules. The dashboard measures public GitHub star events from [GH Archive](https://www.gharchive.org/) through [ClickHouse's public dataset](https://clickhouse.com/docs/getting-started/example-datasets/github). Windows cover complete UTC days. The increase counts new star events and includes no adjustment for unstars. Total stars come from the GitHub repository metadata at collection time.
 
@@ -97,10 +96,7 @@ Rising projects are less than 180 days old as of the snapshot, have fewer than 1
 
 Each daily PDF covers the previous seven complete UTC days. The archive retains the latest seven calendar dates, with a stable link to the newest report.
 
-</details>
-
-<details>
-<summary><strong>Run locally</strong></summary>
+## Run locally
 
 ```sh
 python -m http.server 8000 --directory docs
@@ -114,8 +110,6 @@ python scripts/collect.py
 ```
 
 GitHub Actions refreshes the data daily, with a second attempt if the first snapshot is missing. The workflow publishes the contents of `docs/` to the root of the `gh-pages` branch. GitHub Pages serves that branch.
-
-</details>
 
 ---
 

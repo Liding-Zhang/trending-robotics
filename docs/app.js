@@ -124,10 +124,11 @@ function releaseItem(project) {
 function reportItem(day) {
   const entry = element("li", "", "edition");
   const issued = dateFormat.format(new Date(day));
-  const download = link("Download PDF ↓", "reports/" + day + ".pdf");
-  download.download = "Trending-Robotics-" + day + ".pdf";
-  download.className = "button";
-  entry.append(element("strong", issued + " · Weekly report"), download);
+  const preview = link("View PDF ↗", "reports/" + day + ".pdf");
+  preview.target = "_blank";
+  preview.rel = "noopener";
+  preview.className = "button";
+  entry.append(element("strong", issued + " · Weekly report"), preview);
   return entry;
 }
 
@@ -419,7 +420,7 @@ async function init() {
     }
   } catch (error) {
     get("status").hidden = false;
-    get("status").textContent = "The dataset failed to load. Download the PDF for the latest rankings.";
+    get("status").textContent = "The dataset failed to load. View the PDF for the latest rankings.";
     console.error(error);
   }
 }
