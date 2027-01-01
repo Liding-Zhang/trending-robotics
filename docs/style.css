@@ -182,10 +182,31 @@ h3 { font-size: 23px; letter-spacing: -.03em; margin: 0; overflow-wrap: anywhere
 #compare-picks select { flex: 1; min-width: 0; width: 0; }
 .analysis canvas, dialog canvas { width: 100%; height: 245px; margin: 18px 0; }
 #chart-legend { font-size: 13px; overflow-wrap: anywhere; }
+#field-legend { display: flex; flex-wrap: wrap; gap: 8px 22px; margin-bottom: 16px; font-size: 13px; }
+#field-legend span { display: flex; align-items: center; gap: 7px; }
+#field-legend span::before { content: ""; width: 9px; height: 9px; background: var(--field-color); border-radius: 2px; }
 #fields, #fields div { display: flex; flex-basis: 0; min-height: 0; min-width: 0; }
 #fields { height: 485px; }
-#fields a { display: flex; flex-direction: column; justify-content: center; flex: 1; padding: 10px; border: 2px solid var(--panel); overflow: hidden; font-size: 14px; }
-#fields span { font-size: 12px; }
+#fields a {
+  display: flex; flex-direction: column; justify-content: center; gap: 5px; flex: 1;
+  padding: 10px; border: 2px solid var(--panel); border-radius: 7px;
+  background-color: var(--line);
+  background-image: linear-gradient(135deg, color-mix(in srgb, var(--field-color) 37%, var(--page)), color-mix(in srgb, var(--field-color) 14%, var(--page)));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--field-color) 35%, transparent);
+  color: white; font-size: 14px; line-height: 1.25; overflow-wrap: anywhere;
+}
+#fields a:hover, #fields a:focus-visible { box-shadow: inset 0 0 0 2px var(--field-color); }
+#fields .field-stats { display: flex; align-items: center; gap: 4px 8px; flex-wrap: wrap; font-variant-numeric: tabular-nums; }
+#fields b { color: color-mix(in srgb, var(--field-color) 72%, white); font-size: 16px; }
+.field-change { background: #090e1066; border-radius: 4px; font-size: 12px; padding: 2px 5px; font-weight: 600; white-space: nowrap; }
+@media (min-width: 1100px) {
+  #fields a { container-type: inline-size; }
+  @container (min-width: 180px) {
+    #fields strong { font-size: 17px; }
+    #fields b { font-size: 21px; }
+    #fields strong, #fields .field-stats { padding-left: 7px; }
+  }
+}
 dialog { width: min(600px, 94vw); color: var(--ink); }
 dialog::backdrop { background: #010604bd; }
 dialog h3 { margin: 12px 0; }
@@ -195,10 +216,13 @@ dialog .stats { margin-bottom: 18px; }
 dialog .stats div { padding: 10px; }
 dialog .stats dd { font-size: 20px; }
 dialog .item-meta { overflow-wrap: anywhere; }
-@media (max-width: 850px) {
+@media (max-width: 1099px) {
+  #field-legend { gap: 6px 14px; font-size: 12px; }
   #fields { display: grid; grid-template-columns: repeat(2, 1fr); height: auto; }
   #fields div { display: contents; }
   #fields a { font-size: 13px; }
+}
+@media (max-width: 850px) {
   #compare-picks { flex-direction: column; }
   #compare-picks select { width: 100%; }
   .analysis, dialog { padding: 15px; }

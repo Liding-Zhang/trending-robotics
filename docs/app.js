@@ -203,6 +203,15 @@ function drawSeries(canvas, projects, through) {
   });
 }
 
+const fieldGroups = [
+  { label: "Learning", color: "#b5fa45", fields: ["Robot Learning", "VLA"] },
+  { label: "Simulation & control", color: "#37e2c1", fields: ["Simulation", "Planning & Control"] },
+  { label: "Perception & driving", color: "#59baff", fields: ["SLAM & Vision", "Driving"] },
+  { label: "Robot platforms", color: "#bc98ff", fields: ["Humanoids", "Legged", "Drones"] },
+  { label: "Manipulation", color: "#ff9580", fields: ["Manipulation"] },
+  { label: "General robotics", color: "#ffcb60", fields: ["Robotics"] },
+];
+
 function fieldMap(projects) {
   const totals = new Map();
   for (const p of projects) {
@@ -212,18 +221,37 @@ function fieldMap(projects) {
     totals.set(p.category, field);
   }
   const fields = [...totals.values()].sort((a, b) => b.stars - a.stars);
+  const groups = new Map();
+  const legend = get("field-legend");
+  legend.replaceChildren();
+  for (const group of fieldGroups) {
+    const names = group.fields.filter(name => totals.has(name));
+    if (!names.length) continue;
+    const key = element("span", group.label);
+    key.style.setProperty("--field-color", group.color);
+    key.title = names.join(", ");
+    legend.append(key);
+    for (const name of names) groups.set(name, group);
+  }
+  const percent = new Intl.NumberFormat("en", { style: "percent", maximumFractionDigits: 1 });
   const root = get("fields");
   function split(items, parent, width, height) {
     if (items.length === 1) {
       const field = items[0];
       const tile = link("", "?category=" + encodeURIComponent(field.name) + "#leaderboard");
-      const delta = field.prior ? (field.stars - field.prior) / field.prior : null;
-      const change = delta === null ? "New" : new Intl.NumberFormat("en", {
-        style: "percent", maximumFractionDigits: 1, signDisplay: "exceptZero",
-      }).format(delta);
-      tile.append(element("strong", field.name), element("span", "+" + format.format(field.stars) + " · " + change));
-      tile.style.background = delta === null || delta >= 0 ? "#244926" : "#193c55";
-      tile.title = field.name + " · " + field.stars + " new stars · " + change;
+      const group = groups.get(field.name);
+      const diff = field.stars - field.prior;
+      const direction = diff > 0 ? "↑" : diff < 0 ? "↓" : "→";
+      const change = field.prior ? direction + " " + percent.format(Math.abs(diff) / field.prior)
+        : field.stars ? "New" : "→ 0%";
+      const stats = element("span", "", "field-stats");
+      stats.append(element("b", "+" + format.format(field.stars)), element("span", change, "field-change"));
+      tile.append(element("strong", field.name), stats);
+      tile.style.setProperty("--field-color", group?.color || "#9db2c7");
+      if (field === fields.at(-1) && fields.length % 2) tile.style.gridColumn = "1 / -1";
+      tile.title = field.name + " · " + (group?.label || "Other") + " · " +
+        format.format(field.stars) + " new stars this week, " + format.format(field.prior) + " last week";
+      tile.setAttribute("aria-label", tile.title);
       parent.append(tile);
       return;
     }
