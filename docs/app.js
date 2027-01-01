@@ -2,7 +2,7 @@
 
 const get = (id) => document.getElementById(id);
 const format = new Intl.NumberFormat("en-US");
-const dateFormat = new Intl.DateTimeFormat("en", { month: "short", day: "numeric", timeZone: "UTC" });
+const dateFormat = new Intl.DateTimeFormat("en", { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" });
 const state = { days: 7, mode: "all", limit: 15 };
 const views = {
   leaderboard: ["Leaderboard", "Ranked by new GitHub stars in complete UTC days."],
