@@ -24,6 +24,7 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: write
+      pages: write
     steps:
       - uses: actions/checkout@v6
         with:
@@ -42,7 +43,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
-          if [ "$GITHUB_EVENT_NAME" != workflow_dispatch ] &&
+          if [ "$GITHUB_EVENT_NAME" = schedule ] &&
             python -c 'import datetime, json, sys; sys.exit(json.load(open("docs/data.json"))["date"] != datetime.datetime.now(datetime.timezone.utc).date().isoformat())'; then
             echo "Today's rankings are already published."
           else
@@ -61,18 +62,22 @@ jobs:
           fi
           git commit -m "Update robotics trends for $(date -u +%F)"
           git push origin HEAD:main
-      - uses: actions/upload-pages-artifact@v4
-        with:
-          path: docs
-  deploy:
-    needs: refresh
-    runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - uses: actions/deploy-pages@v4
-        id: deployment
+      - name: Publish the static site from gh-pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git fetch --depth=1 origin gh-pages
+          site_tree=$(git rev-parse HEAD:docs)
+          published_tree=$(git rev-parse 'FETCH_HEAD^{tree}')
+          if [ "$site_tree" != "$published_tree" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            revision=$(git rev-parse --short HEAD)
+            commit=$(git commit-tree "$site_tree" -p FETCH_HEAD -m "Publish dashboard from $revision")
+            git push origin "$commit:refs/heads/gh-pages"
+          fi
+          # GITHUB_TOKEN pushes do not automatically trigger a Pages build.
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/pages/builds/latest" --jq '.status + " " + .commit')
+          if [ "$latest" != "built $(git rev-parse FETCH_HEAD)" ] || [ "$site_tree" != "$published_tree" ]; then
+            gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds" --silent
+          fi

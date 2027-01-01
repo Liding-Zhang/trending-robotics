@@ -98,4 +98,4 @@ python -m pip install -r requirements.txt
 python scripts/collect.py
 ```
 
-GitHub Actions refreshes the data daily. For a public deployment, select **GitHub Actions** as the Pages source in the repository settings.
+GitHub Actions refreshes the data daily, with a second attempt if the first snapshot is missing. The workflow publishes the contents of `docs/` to the root of the `gh-pages` branch. GitHub Pages serves that branch.
