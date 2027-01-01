@@ -9,8 +9,14 @@ from urllib.parse import quote, urlencode
 
 import requests
 from PIL import Image, ImageDraw, ImageFont
+from reportlab.graphics.barcode.qr import QrCodeWidget
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
+
+if __package__:
+    from .report import Briefing, gain, is_rising, save_reports
+else:
+    from report import Briefing, gain, is_rising, save_reports
 
 ROOT = Path(__file__).resolve().parents[1]
 TODAY = datetime.now(timezone.utc).date()
@@ -208,10 +214,6 @@ def repository_url(repository):
     return "https://github.com/" + repository
 
 
-def gain(project, days):
-    return sum(project["history"][-days:])
-
-
 def paper_index(previous, digest, day):
     cutoff = str(day - timedelta(days=29))
     rows = (previous + extract_papers(digest)) if digest else previous
@@ -265,12 +267,11 @@ def highlights(ranking, papers, day, dashboard):
     rising = []
     for project in ranking:
         leaders.setdefault(project["category"], project)
-        if (project["stars"] < 1000 and gain(project, 7) >= 10
-                and project["created"] > str(day - timedelta(days=180))):
+        if is_rising(project, day):
             rising.append(project)
     sections = []
     if rising:
-        sections.extend(["## Rising stars", "Projects under 180 days old with fewer than 1,000 stars and at least 10 new stars this week.",
+        sections.extend(["## 🚀 Rising stars", "Projects under 180 days old with fewer than 1,000 stars and at least 10 new stars this week.",
                          weekly_table(rising[:5]), f"[Explore rising projects]({dashboard}?mode=rising#leaderboard)"])
     rows = ["| Field | Projects | Weekly leader | New stars |", "| --- | ---: | --- | ---: |"]
     for field, project in sorted(leaders.items()):
@@ -278,11 +279,11 @@ def highlights(ranking, papers, day, dashboard):
         count = sum(p["category"] == field for p in ranking)
         repo = project["name"]
         rows.append(f"| [{field}]({url}) | {count} | [{repo}]({repository_url(repo)}) | +{gain(project, 7):,} |")
-    sections.extend(["## Explore by field", "\n".join(rows)])
+    sections.extend(["## 🧭 Explore by field", "\n".join(rows)])
     if papers:
         rows = [f'- [{markdown_text(p["title"])}](https://arxiv.org/abs/{p["id"]}) · '
                 f'[{p["repo"]}]({repository_url(p["repo"])})' for p in papers[:5]]
-        sections.extend(["## Latest papers with code", "\n".join(rows), f"[Browse all paper links]({dashboard}#papers)"])
+        sections.extend(["## 📚 Latest papers with code", "\n".join(rows), f"[Browse all paper links]({dashboard}#papers)"])
     releases = sorted((p for p in ranking if p.get("release")), key=lambda p: p["release"]["day"], reverse=True)
     if releases:
         rows = []
@@ -291,36 +292,51 @@ def highlights(ranking, papers, day, dashboard):
             tag = project["release"]["tag"]
             url = repository_url(name) + "/releases/tag/" + quote(tag, safe="")
             rows.append(f'- {project["release"]["day"]} · [{name} · {markdown_text(tag)}]({url})')
-        sections.extend(["## Latest releases", "\n".join(rows), f"[See releases by date]({dashboard}#releases)"])
+        sections.extend(["## 📦 Latest releases", "\n".join(rows), f"[See releases by date]({dashboard}#releases)"])
     return "\n\n".join(sections)
 
 
-def weekly_card(ranking, start, through):
-    image = Image.new("RGB", (1200, 630), "#0b1015")
+def weekly_card(ranking, start, through, dashboard):
+    image = Image.new("RGB", (1920, 1080), "#090e10")
     draw = ImageDraw.Draw(image)
-    regular = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
     bold = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
-    heading = ImageFont.truetype(bold, 57)
-    body = ImageFont.truetype(regular, 24)
-    label = ImageFont.truetype(bold, 19)
-    name_font = ImageFont.truetype(bold, 25)
-    accent, ink, muted = "#caf66b", "#f0f4f5", "#a1afba"
-    draw.rectangle((0, 0, 1199, 8), fill=accent)
-    draw.text((57, 51), "TRENDING ROBOTICS", font=label, fill=accent)
-    draw.text((55, 88), "This week in open-source robotics", font=heading, fill=ink)
-    draw.text((57, 166), f"{start}  to  {through} UTC", font=body, fill=muted)
-    draw.text((1137, 222), "NEW STARS · 7D", font=label, fill=muted, anchor="ra")
+    heading = ImageFont.truetype(bold, 69)
+    label = ImageFont.truetype(bold, 27)
+    name_font = ImageFont.truetype(bold, 38)
+    accent, ink, muted = "#b5fa45", "#f0f4f5", "#a1afba"
+    with Image.open(SITE / "assets/favicon.png") as mark:
+        logo = mark.resize((64, 64), Image.Resampling.LANCZOS)
+        image.paste(logo, (85, 68), logo)
+    draw.text((172, 100), "TRENDING ROBOTICS", font=label, fill=accent, anchor="lm")
+    draw.text((85, 171), "This week in open-source robotics", font=heading, fill=ink)
+    draw.text((85, 283), f"{start:%d %b %Y}  –  {through:%d %b %Y} UTC", font=label, fill=muted)
+    draw.text((1410, 303), "30-DAY TREND", font=label, fill=muted, anchor="mm")
+    draw.text((1798, 303), "7D STARS", font=label, fill=muted, anchor="rm")
     for index, project in enumerate(ranking[:5], 1):
-        y = 255 + 64 * (index - 1)
-        draw.rounded_rectangle((56, y, 1144, y + 55), radius=8, fill="#161f25")
-        draw.text((78, y + 28), str(index).zfill(2), font=label, fill=muted, anchor="lm")
+        y = 361 + 113 * (index - 1)
+        draw.rounded_rectangle((85, y, 1835, y + 97), radius=12, fill="#161f20")
+        draw.text((121, y + 49), str(index).zfill(2), font=label, fill=muted, anchor="lm")
         name = project["name"]
-        while draw.textlength(name, font=name_font) > 690:
+        while draw.textlength(name, font=name_font) > 975:
             name = name[:-2].rstrip("…") + "…"
-        draw.text((133, y + 28), name, font=name_font, fill=ink, anchor="lm")
-        draw.text((1118, y + 28), f"+{gain(project, 7):,}", font=name_font, fill=accent, anchor="rm")
-    draw.text((57, 590), "Source  ·  GitHub public star events", font=label, fill=muted)
+        draw.text((211, y + 49), name, font=name_font, fill=ink, anchor="lm")
+        peak = max(1, max(project["history"]))
+        points = [(1265 + i*10, y + 76 - 53*value/peak) for i, value in enumerate(project["history"])]
+        draw.line(points, fill=accent, width=4, joint="curve")
+        draw.text((1798, y + 49), f"+{gain(project, 7):,}", font=name_font, fill=accent, anchor="rm")
+    draw.text((85, 977), dashboard, font=label, fill=muted)
+    qr = QrCodeWidget(dashboard)
+    qr.qr.make()
+    modules = qr.qr.modules
+    pixels = Image.new("1", (len(modules) + 8, len(modules) + 8), 1)
+    for y, row in enumerate(modules):
+        for x, filled in enumerate(row):
+            if filled:
+                pixels.putpixel((x + 4, y + 4), 0)
+    side = pixels.width * 5
+    image.paste(pixels.resize((side, side), Image.Resampling.NEAREST), (1835-side, 53))
     image.save(SITE / "assets/weekly.png", optimize=True)
+
 
 
 def publish(projects, papers, day, repository):
@@ -328,50 +344,65 @@ def publish(projects, papers, day, repository):
     through = day - timedelta(days=1)
     owner, name = repository.split("/")
     dashboard = f"https://{owner.lower()}.github.io/{name}/"
+    ranking = sorted(projects, key=lambda p: (-gain(p, 7), -p["stars"], p["name"].lower()))
+    content = Briefing(SITE, dashboard, day).build(ranking, papers)
+    editions = save_reports(SITE, day, content)
     site_data = {
         "date": str(day), "through": str(through), "repository": repository,
-        "projects": projects, "papers": papers,
+        "projects": projects, "papers": papers, "reports": editions,
     }
     (SITE / "data.json").write_text(json.dumps(site_data, ensure_ascii=False, separators=(",", ":")) + "\n",
                                    encoding="utf-8")
-    ranking = sorted(projects, key=lambda p: (-gain(p, 7), -p["stars"], p["name"].lower()))
-    weekly_card(ranking, start, through)
+    weekly_card(ranking, start, through, dashboard)
     table = weekly_table(ranking[:10])
     extra = highlights(ranking, papers, day, dashboard)
-    (SITE / "weekly.md").write_text(
-        f"# This Week in Open-Source Robotics\n\n{start} to {through} UTC · {len(projects):,} tracked repositories\n\n"
-        f"{table}\n\n[Explore the full leaderboard]({dashboard})\n\n{extra}\n",
-        encoding="utf-8",
-    )
-    readme = f"""# Trending Robotics
+    source = repository_url(repository)
+    stars = sum(gain(p, 7) for p in projects)
+    fields = len({p["category"] for p in projects})
+    readme = f"""<div align="center">
 
-Discover open-source robotics projects gaining traction on GitHub. Explore recent releases, rising projects, and arXiv papers with code.
+<a href="{dashboard}"><img src="docs/assets/banner.jpg" alt="Trending Robotics — GitHub trends, papers and releases for open-source robotics" width="100%"></a>
 
-[**Open the dashboard**]({dashboard}) · [Suggest a repository]({repository_url(repository)}/issues/new?template=project.yml) · [Download the data](docs/data.json)
+[![Dashboard](https://img.shields.io/badge/Live_dashboard-101512?style=for-the-badge&logo=githubpages&logoColor=B5FA45)]({dashboard})
+[![Download PDF](https://img.shields.io/badge/Download_weekly_PDF-B5FA45?style=for-the-badge&logo=readthedocs&logoColor=101512)]({source}/raw/main/docs/reports/latest.pdf)
+[![Suggest a project](https://img.shields.io/badge/Suggest_a_project-101512?style=for-the-badge&logo=github&logoColor=white)]({source}/issues/new?template=project.yml)
 
-[![This week's five leading robotics repositories](docs/assets/weekly.png)]({dashboard})
+[![Daily update]({source}/actions/workflows/publish.yml/badge.svg)]({source}/actions/workflows/publish.yml)
+[![Stars](https://img.shields.io/github/stars/{repository}?style=flat&color=8acc38)]({source}/stargazers)
+[![Forks](https://img.shields.io/github/forks/{repository}?style=flat)]({source}/forks)
+[![License](https://img.shields.io/badge/license-MIT-57616b)](LICENSE)
+
+**{len(projects):,} repositories** &nbsp; · &nbsp; **{fields} fields** &nbsp; · &nbsp; **{stars:,} new stars this week**
+
+[Daily movers]({dashboard}?days=1#leaderboard) &nbsp; · &nbsp; [Rising stars]({dashboard}?mode=rising#leaderboard) &nbsp; · &nbsp; [Compare projects]({dashboard}#insights) &nbsp; · &nbsp; [Papers]({dashboard}#papers) &nbsp; · &nbsp; [Releases]({dashboard}#releases)
+
+</div>
 
 ## This week in robotics
 
-{start} to {through} UTC · **{len(projects):,} tracked repositories**
+**{start:%d %b %Y} – {through:%d %b %Y} UTC** · Ranked by public GitHub star events.
 
 {table}
 
-[Download this week's report](docs/weekly.md) · [Share the weekly chart](docs/assets/weekly.png) · [Browse robotics papers with code]({dashboard}#papers)
+[**Download the eight-page PDF**]({source}/raw/main/docs/reports/latest.pdf) · [Past seven days]({dashboard}#reports) · [Share the weekly poster](docs/assets/weekly.png) · [Download JSON](docs/data.json)
+
+[![Weekly leaderboard and 30-day trend chart](docs/assets/weekly.png)]({dashboard}#insights)
 
 {extra}
 
-## How the rankings work
+<details>
+<summary><strong>Methodology and coverage</strong></summary>
 
 The collector selects candidates from GitHub Search using robotics topics, research groups, and repository descriptions, then applies category and exclusion rules. The dashboard measures public GitHub star events from [GH Archive](https://www.gharchive.org/) through [ClickHouse's public dataset](https://clickhouse.com/docs/getting-started/example-datasets/github). Windows cover complete UTC days. The increase counts new star events and includes no adjustment for unstars. Total stars come from the GitHub repository metadata at collection time.
 
 Rising projects are less than 180 days old as of the snapshot, have fewer than 1,000 total stars, and gained at least 10 stars in the latest seven days. The paper index uses GitHub URLs from cs.RO abstracts in the [Robotics arXiv Digest](https://github.com/Liding-Zhang/robotics-arxiv-digest). Each project shows its latest public GitHub release within the past 30 days.
 
-## Dashboard preview
+Each daily PDF covers the previous seven complete UTC days. The archive retains the latest seven calendar dates, with a stable link to the newest report.
 
-[![Trending Robotics dashboard](docs/assets/preview.webp)]({dashboard})
+</details>
 
-## Run locally
+<details>
+<summary><strong>Run locally</strong></summary>
 
 ```sh
 python -m http.server 8000 --directory docs
@@ -385,6 +416,12 @@ python scripts/collect.py
 ```
 
 GitHub Actions refreshes the data daily, with a second attempt if the first snapshot is missing. The workflow publishes the contents of `docs/` to the root of the `gh-pages` branch. GitHub Pages serves that branch.
+
+</details>
+
+---
+
+Created by [Liding Zhang](https://liding-zhang.github.io/) · [Suggest a project]({source}/issues/new?template=project.yml) · [Artwork credits](docs/assets/credits.txt) · [MIT License](LICENSE)
 """
     (ROOT / "README.md").write_text(readme, encoding="utf-8")
 

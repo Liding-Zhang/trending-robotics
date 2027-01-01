@@ -1,14 +1,25 @@
-# Trending Robotics
+<div align="center">
 
-Discover open-source robotics projects gaining traction on GitHub. Explore recent releases, rising projects, and arXiv papers with code.
+<a href="https://liding-zhang.github.io/trending-robotics/"><img src="docs/assets/banner.jpg" alt="Trending Robotics — GitHub trends, papers and releases for open-source robotics" width="100%"></a>
 
-[**Open the dashboard**](https://liding-zhang.github.io/trending-robotics/) · [Suggest a repository](https://github.com/Liding-Zhang/trending-robotics/issues/new?template=project.yml) · [Download the data](docs/data.json)
+[![Dashboard](https://img.shields.io/badge/Live_dashboard-101512?style=for-the-badge&logo=githubpages&logoColor=B5FA45)](https://liding-zhang.github.io/trending-robotics/)
+[![Download PDF](https://img.shields.io/badge/Download_weekly_PDF-B5FA45?style=for-the-badge&logo=readthedocs&logoColor=101512)](https://github.com/Liding-Zhang/trending-robotics/raw/main/docs/reports/latest.pdf)
+[![Suggest a project](https://img.shields.io/badge/Suggest_a_project-101512?style=for-the-badge&logo=github&logoColor=white)](https://github.com/Liding-Zhang/trending-robotics/issues/new?template=project.yml)
 
-[![This week's five leading robotics repositories](docs/assets/weekly.png)](https://liding-zhang.github.io/trending-robotics/)
+[![Daily update](https://github.com/Liding-Zhang/trending-robotics/actions/workflows/publish.yml/badge.svg)](https://github.com/Liding-Zhang/trending-robotics/actions/workflows/publish.yml)
+[![Stars](https://img.shields.io/github/stars/Liding-Zhang/trending-robotics?style=flat&color=8acc38)](https://github.com/Liding-Zhang/trending-robotics/stargazers)
+[![Forks](https://img.shields.io/github/forks/Liding-Zhang/trending-robotics?style=flat)](https://github.com/Liding-Zhang/trending-robotics/forks)
+[![License](https://img.shields.io/badge/license-MIT-57616b)](LICENSE)
+
+**544 repositories** &nbsp; · &nbsp; **11 fields** &nbsp; · &nbsp; **7,406 new stars this week**
+
+[Daily movers](https://liding-zhang.github.io/trending-robotics/?days=1#leaderboard) &nbsp; · &nbsp; [Rising stars](https://liding-zhang.github.io/trending-robotics/?mode=rising#leaderboard) &nbsp; · &nbsp; [Compare projects](https://liding-zhang.github.io/trending-robotics/#insights) &nbsp; · &nbsp; [Papers](https://liding-zhang.github.io/trending-robotics/#papers) &nbsp; · &nbsp; [Releases](https://liding-zhang.github.io/trending-robotics/#releases)
+
+</div>
 
 ## This week in robotics
 
-2026-12-25 to 2026-12-31 UTC · **544 tracked repositories**
+**25 Dec 2026 – 31 Dec 2026 UTC** · Ranked by public GitHub star events.
 
 | Rank | Repository | Category | New stars in 7 days | Total stars |
 | ---: | --- | --- | ---: | ---: |
@@ -23,9 +34,11 @@ Discover open-source robotics projects gaining traction on GitHub. Explore recen
 | 9 | [AYproject/XIAO-Robot-Lab](https://github.com/AYproject/XIAO-Robot-Lab) | Robotics | +171 | 174 |
 | 10 | [EvoPhys-AI/PhyStory](https://github.com/EvoPhys-AI/PhyStory) | Robot Learning | +159 | 164 |
 
-[Download this week's report](docs/weekly.md) · [Share the weekly chart](docs/assets/weekly.png) · [Browse robotics papers with code](https://liding-zhang.github.io/trending-robotics/#papers)
+[**Download the eight-page PDF**](https://github.com/Liding-Zhang/trending-robotics/raw/main/docs/reports/latest.pdf) · [Past seven days](https://liding-zhang.github.io/trending-robotics/#reports) · [Share the weekly poster](docs/assets/weekly.png) · [Download JSON](docs/data.json)
 
-## Rising stars
+[![Weekly leaderboard and 30-day trend chart](docs/assets/weekly.png)](https://liding-zhang.github.io/trending-robotics/#insights)
+
+## 🚀 Rising stars
 
 Projects under 180 days old with fewer than 1,000 stars and at least 10 new stars this week.
 
@@ -39,7 +52,7 @@ Projects under 180 days old with fewer than 1,000 stars and at least 10 new star
 
 [Explore rising projects](https://liding-zhang.github.io/trending-robotics/?mode=rising#leaderboard)
 
-## Explore by field
+## 🧭 Explore by field
 
 | Field | Projects | Weekly leader | New stars |
 | --- | ---: | --- | ---: |
@@ -55,7 +68,7 @@ Projects under 180 days old with fewer than 1,000 stars and at least 10 new star
 | [Simulation](https://liding-zhang.github.io/trending-robotics/?category=Simulation#leaderboard) | 89 | [google-deepmind/mujoco](https://github.com/google-deepmind/mujoco) | +255 |
 | [VLA](https://liding-zhang.github.io/trending-robotics/?category=VLA#leaderboard) | 53 | [inclusionAI/qsafe](https://github.com/inclusionAI/qsafe) | +102 |
 
-## Latest papers with code
+## 📚 Latest papers with code
 
 - [Driving Through Wildfire Smoke: Closed-Loop Benchmarking and Failure Diagnosis of Vision-Language-Action Models for Autonomous Driving](https://arxiv.org/abs/2612.49912) · [Mi3-Lab/driving-through-weather](https://github.com/Mi3-Lab/driving-through-weather)
 - [PolarFlow: World-Guided Reinforcement Learning via Attraction and Repulsion for One-Step Driving Policies](https://arxiv.org/abs/2612.50734) · [wyh-autonomy/PolarFlow](https://github.com/wyh-autonomy/PolarFlow)
@@ -65,7 +78,7 @@ Projects under 180 days old with fewer than 1,000 stars and at least 10 new star
 
 [Browse all paper links](https://liding-zhang.github.io/trending-robotics/#papers)
 
-## Latest releases
+## 📦 Latest releases
 
 - 2026-12-31 · [bulletphysics/bullet4 · v4.0.0-alpha](https://github.com/bulletphysics/bullet4/releases/tag/v4.0.0-alpha)
 - 2026-12-31 · [terminalworld/OpenRUA · v0.43.0](https://github.com/terminalworld/OpenRUA/releases/tag/v0.43.0)
@@ -75,17 +88,19 @@ Projects under 180 days old with fewer than 1,000 stars and at least 10 new star
 
 [See releases by date](https://liding-zhang.github.io/trending-robotics/#releases)
 
-## How the rankings work
+<details>
+<summary><strong>Methodology and coverage</strong></summary>
 
 The collector selects candidates from GitHub Search using robotics topics, research groups, and repository descriptions, then applies category and exclusion rules. The dashboard measures public GitHub star events from [GH Archive](https://www.gharchive.org/) through [ClickHouse's public dataset](https://clickhouse.com/docs/getting-started/example-datasets/github). Windows cover complete UTC days. The increase counts new star events and includes no adjustment for unstars. Total stars come from the GitHub repository metadata at collection time.
 
 Rising projects are less than 180 days old as of the snapshot, have fewer than 1,000 total stars, and gained at least 10 stars in the latest seven days. The paper index uses GitHub URLs from cs.RO abstracts in the [Robotics arXiv Digest](https://github.com/Liding-Zhang/robotics-arxiv-digest). Each project shows its latest public GitHub release within the past 30 days.
 
-## Dashboard preview
+Each daily PDF covers the previous seven complete UTC days. The archive retains the latest seven calendar dates, with a stable link to the newest report.
 
-[![Trending Robotics dashboard](docs/assets/preview.webp)](https://liding-zhang.github.io/trending-robotics/)
+</details>
 
-## Run locally
+<details>
+<summary><strong>Run locally</strong></summary>
 
 ```sh
 python -m http.server 8000 --directory docs
@@ -99,3 +114,9 @@ python scripts/collect.py
 ```
 
 GitHub Actions refreshes the data daily, with a second attempt if the first snapshot is missing. The workflow publishes the contents of `docs/` to the root of the `gh-pages` branch. GitHub Pages serves that branch.
+
+</details>
+
+---
+
+Created by [Liding Zhang](https://liding-zhang.github.io/) · [Suggest a project](https://github.com/Liding-Zhang/trending-robotics/issues/new?template=project.yml) · [Artwork credits](docs/assets/credits.txt) · [MIT License](LICENSE)

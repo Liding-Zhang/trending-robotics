@@ -6,6 +6,8 @@ const dateFormat = new Intl.DateTimeFormat("en", { year: "numeric", month: "shor
 const state = { days: 7, mode: "all", limit: 15 };
 const views = {
   leaderboard: ["Leaderboard", "Ranked by new GitHub stars in complete UTC days."],
+  insights: ["Insights", "Compare project activity and explore the fields gaining attention."],
+  reports: ["PDF reports", "Each edition covers seven complete UTC days. Editions are kept for one week."],
   papers: ["Papers with code", "GitHub links from the past 30 days of cs.RO abstracts in the Robotics arXiv Digest."],
   releases: ["Recent releases", "The latest release per project in the past 30 days, sorted by date."],
 };
@@ -72,13 +74,17 @@ function projectRow(project, index, through) {
     details.append(paper);
   }
   details.append(element("div", project.about, "about"));
+  const button = element("button", "View trends", "view-details");
+  button.setAttribute("aria-label", "View trends for " + project.name);
+  button.addEventListener("click", () => showDetails(project, through));
   const metadata = element("div", "", "project-meta");
   if (project.language) metadata.append(element("span", project.language));
   if (project.release) {
     const tag = project.release.tag;
     metadata.append(link(tag + " ↗", repoUrl(project.name) + "/releases/tag/" + encodeURIComponent(tag)));
   }
-  if (metadata.childElementCount) details.append(metadata);
+  metadata.append(button);
+  details.append(metadata);
   identity.append(avatar, details);
   const projectCell = element("td");
   projectCell.append(identity);
@@ -115,6 +121,154 @@ function releaseItem(project) {
   return item;
 }
 
+function reportItem(day) {
+  const entry = element("li", "", "edition");
+  const issued = dateFormat.format(new Date(day));
+  const download = link("Download PDF ↓", "reports/" + day + ".pdf");
+  download.download = "Trending-Robotics-" + day + ".pdf";
+  download.className = "button";
+  entry.append(element("strong", issued + " · Weekly report"), download);
+  return entry;
+}
+
+function showDetails(project, through) {
+  const modal = get("details");
+  const body = get("detail-body");
+  const title = element("h3", project.name);
+  title.id = "detail-title";
+  modal.setAttribute("aria-labelledby", title.id);
+  const stats = element("dl", "", "stats");
+  for (const days of [1, 7, 30, 0]) {
+    const wrapper = element("div");
+    wrapper.append(element("dt", days ? days + "D stars" : "All stars"),
+      element("dd", days ? "+" + format.format(gain(project, days)) : format.format(project.stars)));
+    stats.append(wrapper);
+  }
+  const links = element("div", "", "item-meta");
+  links.append(link("GitHub ↗", repoUrl(project.name)));
+  if (project.arxiv) links.append(link("arXiv ↗", "https://arxiv.org/abs/" + project.arxiv));
+  if (project.release) links.append(link("Release " + project.release.tag + " ↗",
+    repoUrl(project.name) + "/releases/tag/" + encodeURIComponent(project.release.tag)));
+  const canvas = element("canvas");
+  canvas.setAttribute("aria-label", "New stars per day over the last 30 days");
+  body.replaceChildren(element("span", project.category, "category"), title, element("p", project.about),
+    stats, element("p", "Daily star events · 30 days"), canvas, links);
+  modal.showModal();
+  drawSeries(canvas, [project], through);
+}
+
+const colors = ["#b5fa45", "#5fc8ff", "#eb9eff"];
+function drawSeries(canvas, projects, through) {
+  const width = canvas.clientWidth;
+  if (!width) return;
+  const height = canvas.clientHeight;
+  const ratio = window.devicePixelRatio || 1;
+  canvas.width = width * ratio;
+  canvas.height = height * ratio;
+  const ctx = canvas.getContext("2d");
+  ctx.scale(ratio, ratio);
+  const max = Math.max(4, ...projects.flatMap((p) => p.history));
+  const step = Math.ceil(max / 4);
+  const x = (i) => 43 + i * (width - 76) / 29;
+  const y = (n) => height - 26 - n / (4 * step) * (height - 40);
+  ctx.font = "11px DM Sans, sans-serif";
+  ctx.fillStyle = "#a6b6b8";
+  ctx.textAlign = "right";
+  for (let i = 0; i <= 4; i++) {
+    const pos = y(i * step);
+    ctx.fillText(format.format(i * step), 36, pos + 4);
+    ctx.strokeStyle = "#34403f";
+    ctx.beginPath();
+    ctx.moveTo(42, pos);
+    ctx.lineTo(width - 30, pos);
+    ctx.stroke();
+  }
+  ctx.textAlign = "center";
+  const label = new Intl.DateTimeFormat("en", { month: "short", day: "numeric", timeZone: "UTC" });
+  for (const i of width < 480 ? [0, 14, 29] : [0, 7, 14, 21, 29]) {
+    ctx.fillText(label.format(new Date(Date.parse(through) - (29 - i) * 86400000)), x(i), height - 5);
+  }
+  projects.forEach((project, index) => {
+    ctx.strokeStyle = colors[index];
+    ctx.lineWidth = 2.2;
+    ctx.lineJoin = "round";
+    ctx.beginPath();
+    project.history.forEach((n, i) => ctx.lineTo(x(i), y(n)));
+    ctx.stroke();
+  });
+}
+
+function fieldMap(projects) {
+  const totals = new Map();
+  for (const p of projects) {
+    const field = totals.get(p.category) || { name: p.category, stars: 0, prior: 0 };
+    field.stars += gain(p, 7);
+    field.prior += gain(p, 14) - gain(p, 7);
+    totals.set(p.category, field);
+  }
+  const fields = [...totals.values()].sort((a, b) => b.stars - a.stars);
+  const root = get("fields");
+  function split(items, parent, width, height) {
+    if (items.length === 1) {
+      const field = items[0];
+      const tile = link("", "?category=" + encodeURIComponent(field.name) + "#leaderboard");
+      const delta = field.prior ? (field.stars - field.prior) / field.prior : null;
+      const change = delta === null ? "New" : new Intl.NumberFormat("en", {
+        style: "percent", maximumFractionDigits: 1, signDisplay: "exceptZero",
+      }).format(delta);
+      tile.append(element("strong", field.name), element("span", "+" + format.format(field.stars) + " · " + change));
+      tile.style.background = delta === null || delta >= 0 ? "#244926" : "#193c55";
+      tile.title = field.name + " · " + field.stars + " new stars · " + change;
+      parent.append(tile);
+      return;
+    }
+    const total = items.reduce((sum, item) => sum + item.stars, 0);
+    let left = 1;
+    let value = items[0].stars;
+    while (left < items.length - 1 && value + items[left].stars / 2 < total / 2) {
+      value += items[left++].stars;
+    }
+    const horizontal = width > height;
+    const fraction = total ? value / total : left / items.length;
+    parent.style.flexDirection = horizontal ? "row" : "column";
+    for (const [group, share] of [[items.slice(0, left), fraction], [items.slice(left), 1 - fraction]]) {
+      const part = element("div");
+      part.style.flexGrow = share;
+      parent.append(part);
+      split(group, part, horizontal ? width * share : width, horizontal ? height : height * share);
+    }
+  }
+  root.replaceChildren();
+  if (fields.length) split(fields, root, 1000, 460);
+}
+
+function setupInsights(data) {
+  const choices = get("compare-picks");
+  const byName = new Map(data.projects.map((p) => [p.name, p]));
+  const leaders = [...data.projects].sort((a, b) => gain(b, 7) - gain(a, 7)).slice(0, 3);
+  leaders.forEach((leader, index) => {
+    const select = element("select");
+    select.setAttribute("aria-label", "Compare repository " + (index + 1));
+    if (index) select.add(new Option("None", ""));
+    for (const name of byName.keys()) select.add(new Option(name, name));
+    select.value = leader.name;
+    choices.append(select);
+  });
+  function compare() {
+    const selected = [...choices.children].map((box) => byName.get(box.value)).filter(Boolean);
+    const projects = [...new Set(selected)];
+    drawSeries(get("comparison"), projects, data.through);
+    get("chart-legend").replaceChildren(...projects.map((project, index) => {
+      const label = link(project.name + " · +" + format.format(gain(project, 30)), repoUrl(project.name));
+      label.style.color = colors[index];
+      return label;
+    }));
+  }
+  choices.addEventListener("change", compare);
+  new ResizeObserver(compare).observe(get("comparison"));
+  fieldMap(data.projects);
+}
+
 function render(data) {
   const hash = location.hash.slice(1);
   const view = Object.hasOwn(views, hash) ? hash : "leaderboard";
@@ -127,6 +281,14 @@ function render(data) {
     else item.removeAttribute("aria-current");
   });
   for (const id of ["modes", "windows", "categories", "languages"]) get(id).hidden = !leaderboard;
+  const insights = view === "insights";
+  get("insight-panel").hidden = !insights;
+  get("controls").hidden = insights || view === "reports";
+  get("shown").parentElement.hidden = insights;
+  if (insights) {
+    for (const id of ["results", "list", "status"]) get(id).hidden = true;
+    return;
+  }
   const placeholder = leaderboard ? "Search repositories" : "Search " + view;
   get("search").placeholder = placeholder;
   get("search").setAttribute("aria-label", placeholder);
@@ -134,7 +296,9 @@ function render(data) {
   const matches = (text) => text.toLowerCase().includes(query);
 
   let items;
-  if (view === "papers") {
+  if (view === "reports") {
+    items = data.reports;
+  } else if (view === "papers") {
     items = data.papers.filter((p) => matches([p.title, p.repo, p.id].join(" ")));
   } else if (view === "releases") {
     items = data.projects.filter((p) => p.release && matches([p.name, p.category, p.release.tag].join(" ")))
@@ -154,7 +318,8 @@ function render(data) {
   const visible = items.slice(0, state.limit);
   get("period-label").textContent = state.days + "D stars";
   get("rows").replaceChildren(...(leaderboard ? visible.map((p, index) => projectRow(p, index, data.through)) : []));
-  get("list").replaceChildren(...(leaderboard ? [] : visible.map(view === "papers" ? paperItem : releaseItem)));
+  const itemRenderers = { papers: paperItem, releases: releaseItem, reports: reportItem };
+  get("list").replaceChildren(...(leaderboard ? [] : visible.map(itemRenderers[view])));
   get("results").hidden = !leaderboard || !items.length;
   get("list").hidden = leaderboard || !items.length;
   get("status").hidden = Boolean(items.length);
@@ -198,6 +363,7 @@ async function init() {
     const response = await fetch("data.json");
     if (!response.ok) throw new Error("Unable to load the data");
     const data = await response.json();
+    setupInsights(data);
     const categories = [...new Set(data.projects.map((p) => p.category))].sort();
     for (const name of categories) get("categories").add(new Option(name, name));
     const languages = [...new Set(data.projects.map((p) => p.language).filter(Boolean))].sort();
@@ -245,10 +411,15 @@ async function init() {
       get("leaderboard").scrollIntoView();
     });
     render(data);
-    if (location.hash) get("leaderboard").scrollIntoView();
+    if (location.hash === "#methodology") {
+      get("methodology").open = true;
+      get("methodology").scrollIntoView();
+    } else if (location.hash) {
+      get("leaderboard").scrollIntoView();
+    }
   } catch (error) {
     get("status").hidden = false;
-    get("status").textContent = "The dataset failed to load. Open the weekly report for the latest rankings.";
+    get("status").textContent = "The dataset failed to load. Download the PDF for the latest rankings.";
     console.error(error);
   }
 }
