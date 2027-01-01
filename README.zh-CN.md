@@ -5,7 +5,7 @@
 <a href="https://liding-zhang.github.io/trending-robotics/?lang=zh"><img src="docs/assets/banner.jpg" alt="Trending Robotics — GitHub trends, papers and releases for open-source robotics" width="100%"></a>
 
 [![Dashboard](https://img.shields.io/badge/%E5%9C%A8%E7%BA%BF%E6%A6%9C%E5%8D%95-101512?style=for-the-badge&logo=githubpages&logoColor=B5FA45)](https://liding-zhang.github.io/trending-robotics/?lang=zh)
-<a href="https://liding-zhang.github.io/trending-robotics/reports/zh/latest.pdf?v=c225c2d58776" target="_blank" rel="noopener"><img alt="查看中文周报 PDF" src="https://img.shields.io/badge/%E6%9F%A5%E7%9C%8B%E4%B8%AD%E6%96%87%E5%91%A8%E6%8A%A5_PDF-B5FA45?style=for-the-badge&amp;logo=readthedocs&amp;logoColor=101512"></a>
+<a href="https://liding-zhang.github.io/trending-robotics/reports/zh/latest.pdf?v=0b0f54d2509c" target="_blank" rel="noopener"><img alt="查看中文周报 PDF" src="https://img.shields.io/badge/%E6%9F%A5%E7%9C%8B%E4%B8%AD%E6%96%87%E5%91%A8%E6%8A%A5_PDF-B5FA45?style=for-the-badge&amp;logo=readthedocs&amp;logoColor=101512"></a>
 [![Suggest a project](https://img.shields.io/badge/%E6%8E%A8%E8%8D%90%E9%A1%B9%E7%9B%AE-101512?style=for-the-badge&logo=github&logoColor=white)](https://github.com/Liding-Zhang/trending-robotics/issues/new?template=project.yml)
 
 [![Daily update](https://github.com/Liding-Zhang/trending-robotics/actions/workflows/publish.yml/badge.svg)](https://github.com/Liding-Zhang/trending-robotics/actions/workflows/publish.yml)
@@ -25,18 +25,18 @@
 
 | 排名 | 仓库 | 研究领域 | 近 7 天新增星数 | 总星数 |
 | ---: | --- | --- | ---: | ---: |
-| 1 | [MassLab-SII/WorldAAKit](https://github.com/MassLab-SII/WorldAAKit) | 机器人学习 | +385 | 1,125 |
-| 2 | [commaai/openpilot](https://github.com/commaai/openpilot) | 自动驾驶 | +270 | 67,010 |
-| 3 | [google-deepmind/mujoco](https://github.com/google-deepmind/mujoco) | 仿真 | +255 | 19,496 |
-| 4 | [wangyenjen/MimicNow](https://github.com/wangyenjen/MimicNow) | 人形机器人 | +244 | 392 |
+| 1 | [MassLab-SII/WorldAAKit](https://github.com/MassLab-SII/WorldAAKit) | 机器人学习 | +385 | 1,134 |
+| 2 | [commaai/openpilot](https://github.com/commaai/openpilot) | 自动驾驶 | +270 | 67,011 |
+| 3 | [google-deepmind/mujoco](https://github.com/google-deepmind/mujoco) | 仿真 | +255 | 19,497 |
+| 4 | [wangyenjen/MimicNow](https://github.com/wangyenjen/MimicNow) | 人形机器人 | +244 | 393 |
 | 5 | [PhyAgentOS/PhyAgentOS-core](https://github.com/PhyAgentOS/PhyAgentOS-core) | 机器人学习 | +184 | 3,602 |
 | 6 | [dyno-lang/dyno](https://github.com/dyno-lang/dyno) | 综合机器人技术 | +178 | 173 |
-| 7 | [huggingface/lerobot](https://github.com/huggingface/lerobot) | 机器人学习 | +175 | 29,833 |
+| 7 | [huggingface/lerobot](https://github.com/huggingface/lerobot) | 机器人学习 | +175 | 29,836 |
 | 8 | [visnia-ai/snappy-and-harambot](https://github.com/visnia-ai/snappy-and-harambot) | 机器人学习 | +172 | 209 |
 | 9 | [AYproject/XIAO-Robot-Lab](https://github.com/AYproject/XIAO-Robot-Lab) | 综合机器人技术 | +171 | 174 |
 | 10 | [EvoPhys-AI/PhyStory](https://github.com/EvoPhys-AI/PhyStory) | 机器人学习 | +159 | 164 |
 
-<a href="https://liding-zhang.github.io/trending-robotics/reports/zh/latest.pdf?v=c225c2d58776" target="_blank" rel="noopener"><strong>查看八页中文周报 PDF ↗</strong></a> · [往期报告](https://liding-zhang.github.io/trending-robotics/?lang=zh#reports) · [分享周榜海报](docs/assets/weekly-zh.png) · [下载数据](docs/data.json)
+<a href="https://liding-zhang.github.io/trending-robotics/reports/zh/latest.pdf?v=0b0f54d2509c" target="_blank" rel="noopener"><strong>查看八页中文周报 PDF ↗</strong></a> · [往期报告](https://liding-zhang.github.io/trending-robotics/?lang=zh#reports) · [分享周榜海报](docs/assets/weekly-zh.png) · [下载数据](docs/data.json)
 
 [![本周排行榜和近 30 天趋势](docs/assets/weekly-zh.png)](https://liding-zhang.github.io/trending-robotics/?lang=zh#insights)
 
@@ -46,7 +46,7 @@
 
 | 排名 | 仓库 | 研究领域 | 近 7 天新增星数 | 总星数 |
 | ---: | --- | --- | ---: | ---: |
-| 1 | [wangyenjen/MimicNow](https://github.com/wangyenjen/MimicNow) | 人形机器人 | +244 | 392 |
+| 1 | [wangyenjen/MimicNow](https://github.com/wangyenjen/MimicNow) | 人形机器人 | +244 | 393 |
 | 2 | [dyno-lang/dyno](https://github.com/dyno-lang/dyno) | 综合机器人技术 | +178 | 173 |
 | 3 | [visnia-ai/snappy-and-harambot](https://github.com/visnia-ai/snappy-and-harambot) | 机器人学习 | +172 | 209 |
 | 4 | [AYproject/XIAO-Robot-Lab](https://github.com/AYproject/XIAO-Robot-Lab) | 综合机器人技术 | +171 | 174 |
