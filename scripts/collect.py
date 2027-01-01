@@ -1,0 +1,320 @@
+"""Build a robotics index from GitHub Search and public GitHub events."""
+import json
+import os
+import re
+import time
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+import requests
+from PIL import Image, ImageDraw, ImageFont
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
+
+ROOT = Path(__file__).resolve().parents[1]
+TODAY = datetime.now(timezone.utc).date()
+SEARCHES = {
+    "robotics": "topic:robotics stars:>100",
+    "learning": 'robot-learning OR robot-manipulation OR vision-language-action OR embodied-ai in:topics stars:>30',
+    "simulation": 'robot-simulation OR isaaclab OR mujoco OR robot-arm in:topics stars:>30',
+    "navigation": 'slam OR autonomous-driving OR motion-planning OR ros2 in:topics stars:>100',
+    "humanoids": 'humanoid OR humanoid-robot OR legged-robots OR quadruped in:topics stars:>30',
+    "labs": 'user:Physical-Intelligence user:huggingface user:openvla user:unitreerobotics user:LeCAR-Lab user:NVlabs user:google-deepmind user:rail-berkeley user:robot-learning-freiburg user:openai robot stars:>50',
+    "models": 'VLA OR "robot learning" OR "robot manipulation" OR "humanoid robot" in:description stars:>100',
+    "maintainers": "user:Physical-Intelligence user:openvla user:OpenDriveLab user:genesis-embodied-ai user:haosulab user:leggedrobotics user:ARISE-Initiative user:tonyzhaozh user:octo-models user:frankaemika user:StanfordVL stars:>500",
+    "new": 'robotics OR robot-learning OR humanoid OR vision-language-action OR embodied-ai in:topics created:>=' + str(TODAY - timedelta(days=60)) + " stars:>=5",
+}
+SESSION = requests.Session()
+SESSION.headers["User-Agent"] = "Trending-Robotics/1.0"
+SESSION.mount("https://", HTTPAdapter(max_retries=Retry(
+    total=3, backoff_factor=2, status_forcelist=(429, 500, 502, 503, 504)
+)))
+
+
+def fetch(url, **params):
+    headers = {}
+    token = os.environ.get("GITHUB_TOKEN")
+    if token and url.startswith("https://api.github.com/"):
+        headers["Authorization"] = f"Bearer {token}"
+    response = SESSION.get(url, params=params, headers=headers, timeout=(10, 55))
+    response.raise_for_status()
+    return response
+
+
+def search():
+    projects = {}
+    for i, (topic, terms) in enumerate(SEARCHES.items()):
+        if i:
+            time.sleep(7)
+        data = fetch("https://api.github.com/search/repositories",
+                     q=terms + " archived:false fork:false", sort="stars", per_page=100).json()
+        print(topic, len(data["items"]), flush=True)
+        if data["incomplete_results"] or (topic != "new" and not data["items"]):
+            raise RuntimeError(f"Incomplete search for {topic}")
+        for item in data["items"]:
+            projects[item["full_name"].lower()] = {
+                "name": item["full_name"], "stars": item["stargazers_count"],
+                "about": " ".join((item["description"] or "").split())[:280],
+                "created": item["created_at"][:10], "language": item["language"],
+                "topics": item["topics"], "owner": item["owner"]["id"],
+                "homepage": item.get("homepage") or "",
+            }
+    return projects
+
+
+CATEGORIES = {
+    "Driving": r"autonomous[- ]driving|openpilot|autoware|driving system|self[- ]driving|bevformer|openpcdet|highwayenv|waymo|apolloauto|carla-simulator",
+    "VLA": r"vision.language.action|\bvla\b|openpi\b|vla[-_]|vla\b|pi.zero|octo-models",
+    "Humanoids": r"humanoid|biped|whole.body|unitree[-_ ]g1|robotic soccer",
+    "Legged": r"legged|quadruped|robot dog|spot.mini|locomotion|unitree[-_ ]go2",
+    "Manipulation": r"grasp|gripper|manipulat|robot(ic)? arm|dexter|aloha|teleop|tonyzhaozh|pick.and.place",
+    "SLAM & Vision": r"slam\b|odometry|point.cloud|lidar|visual.inertial|localization|sensor.fusion|apriltag|loam\b|open.vins|cartographer|pose estimation|3d mapping",
+    "Drones": r"drone|aerial vehicles?|quadcopter|ardupilot|px4.autopilot|\buav\b",
+    "Simulation": r"simulat|mujoco|isaac.?lab|gazebo|physics engine|physics simulation|genesis.world|habitat-lab|bullet3|newton-physics",
+    "Planning & Control": r"planning|trajectory|navigation|optimal control|robot control|robotics.toolbox|pinocchio|kinematics|pythonrobotics|robotlocomotion|nav2|robot dynamics",
+    "Robot Learning": r"robot.learn|polic(y|ies)|embodied|robotic.learning|lerobot|imitation.learning|reinforcement.learning|robot foundation|robotic intelligence|maniskill|robomimic",
+    "Robotics": r"\brobots?\b|robotics|ros2\b|ros-2\b|unitree|ros.org|roboticist",
+}
+EXCLUDE = re.compile(
+    r"awesome|paper[-_ ]list|coregold|usdt|crack(ed)?\b|rob-papen|whatsapp|"
+    r"crypto|interview|cs-video-courses|cs249r|ai-deadlines|autogpt|crawler|"
+    r"easyspider|huggingface/datasets|nvidia/skills|questdb|nicegui|text-to-cad|"
+    r"ml[-_ ]course|job-notes|handbook|resource list|curated list|blender add-on|"
+    r"chatbot|learning-tutorials|/ai_worker|/opencog|/paddleseg|/py-xiaozhi|"
+    r"openlambda\b|rl-baselines3-zoo|unity.*animation pack|/every-embodied|"
+    r"/dive-into-embodied-ai|/gamecue-ai|/opengenie|adobe|/opendm|/mvision|"
+    r"/ai-path\b|/robodaily\b|/sana\b|/embodied-ai-guide\b|/embodied-ai$"
+)
+NAME = re.compile(r"[a-zA-Z0-9-]+/[\w.-]+", re.ASCII)
+OVERRIDES = {
+    "atsushisakai/pythonrobotics": "Planning & Control",
+    "google-deepmind/mujoco": "Simulation",
+    "huggingface/lerobot": "Robot Learning",
+    "isaac-sim/isaaclab": "Simulation",
+    "physical-intelligence/openpi": "VLA",
+}
+
+
+def classify(item):
+    name = item["name"].lower()
+    about = item["about"].lower()
+    if not NAME.fullmatch(name) or EXCLUDE.search(name + " " + about):
+        return None
+    if name in OVERRIDES:
+        return OVERRIDES[name]
+    text = name + " " + about + " " + " ".join(item["topics"])
+    for category, pattern in CATEGORIES.items():
+        if re.search(pattern, text):
+            return category
+    return None
+
+
+def select(items):
+    projects = []
+    for item in items.values():
+        category = classify(item)
+        if not category:
+            continue
+        row = {k: item[k] for k in ("name", "stars", "about", "created", "language", "owner")}
+        row["category"] = category
+        paper = re.search(r"arxiv.org/(?:abs|pdf)/(\d{4}\.\d{4,5})", item["homepage"] + " " + item["about"])
+        if paper:
+            row["arxiv"] = paper.group(1)
+        projects.append(row)
+    return sorted(projects, key=lambda p: p["name"].lower())
+
+
+def events(projects, day):
+    """Aggregate public star events in complete UTC days, newest releases included."""
+    start = day - timedelta(days=30)
+    until = day - timedelta(days=1)
+    cutoff = f"{until} 23:00:00"
+    coverage_query = f"""SELECT count() FROM github_events
+        WHERE event_type = 'WatchEvent' AND created_at >= toDateTime('{cutoff}', 'UTC')
+        AND created_at < toDateTime('{day}', 'UTC')"""
+    coverage = fetch("https://play.clickhouse.com/", user="play", query=" ".join(coverage_query.split()))
+    if int(coverage.text) == 0:
+        raise RuntimeError(f"Public events through {until} UTC have not arrived")
+    series = {p["name"]: [0] * 30 for p in projects}
+    releases = {}
+    for offset in range(0, len(projects), 100):
+        batch = projects[offset:offset + 100]
+        names = ",".join("'" + p["name"] + "'" for p in batch)
+        query = f"""
+        SELECT repo_name, toDate(created_at, 'UTC') AS day,
+               countIf(event_type = 'WatchEvent') AS stars,
+               argMaxIf(release_tag_name, created_at, event_type = 'ReleaseEvent') AS tag
+        FROM github_events
+        WHERE event_type IN ('WatchEvent', 'ReleaseEvent') AND repo_name IN ({names})
+          AND created_at >= toDateTime('{start}', 'UTC')
+          AND created_at < toDateTime('{day}', 'UTC')
+        GROUP BY repo_name, day FORMAT JSONEachRow
+        """
+        response = fetch("https://play.clickhouse.com/", user="play", query=" ".join(query.split()))
+        if not response.text.strip():
+            raise RuntimeError("Empty event batch")
+        for line in response.text.splitlines():
+            event = json.loads(line)
+            name = event["repo_name"]
+            index = (datetime.fromisoformat(event["day"]).date() - start).days
+            series[name][index] = int(event["stars"])
+            if event["tag"] and event["day"] > releases.get(name, {}).get("day", ""):
+                releases[name] = {"day": event["day"], "tag": event["tag"]}
+    if not all(sum(values[i] for values in series.values()) for i in range(30)):
+        raise RuntimeError(f"Missing public event history through {until}")
+    for item in projects:
+        item["history"] = series[item["name"]]
+        if item["name"] in releases:
+            item["release"] = releases[item["name"]]
+
+
+def extract_papers(digest):
+    links = []
+    for paper in digest["papers"]:
+        if not re.fullmatch(r"\d{4}\.\d{4,5}(v\d+)?", paper["arxiv_id"]):
+            continue
+        for repo in re.findall(r"https?://github\.com/([a-zA-Z0-9-]+/[\w.-]+)", paper["abstract"], re.ASCII):
+            repo = repo.rstrip(".")
+            if NAME.fullmatch(repo) and repo.split("/")[1] not in ("..", "."):
+                links.append({"id": paper["arxiv_id"], "title": paper["title"],
+                              "repo": repo, "date": digest["date"]})
+    return links
+
+
+SITE = ROOT / "docs"
+ARXIV_DIGEST = "https://raw.githubusercontent.com/Liding-Zhang/robotics-arxiv-digest/main/reports/latest.json"
+DEFAULT_REPOSITORY = "Liding-Zhang/trending-robotics"
+
+
+def repository_url(repository):
+    return "https://github.com/" + repository
+
+
+def gain(project, days):
+    return sum(project["history"][-days:])
+
+
+def paper_index(previous, digest, day):
+    cutoff = str(day - timedelta(days=30))
+    rows = (previous + extract_papers(digest)) if digest else previous
+    by_link = {}
+    for paper in sorted(rows, key=lambda row: row["date"], reverse=True):
+        if cutoff <= paper["date"] <= str(day):
+            by_link.setdefault((paper["id"], paper["repo"].lower()), paper)
+    return list(by_link.values())
+
+
+def weekly_table(ranking):
+    rows = ["| Rank | Repository | Category | New stars in 7 days | Total stars |",
+            "| ---: | --- | --- | ---: | ---: |"]
+    for rank, project in enumerate(ranking, 1):
+        name = project["name"]
+        rows.append(f'| {rank} | [{name}]({repository_url(name)}) | {project["category"]} '
+                    f'| +{gain(project, 7):,} | {project["stars"]:,} |')
+    return "\n".join(rows)
+
+
+def weekly_card(ranking, start, through):
+    image = Image.new("RGB", (1200, 630), "#0b1015")
+    draw = ImageDraw.Draw(image)
+    regular = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
+    bold = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+    heading = ImageFont.truetype(bold, 57)
+    body = ImageFont.truetype(regular, 24)
+    label = ImageFont.truetype(bold, 19)
+    name_font = ImageFont.truetype(bold, 25)
+    accent, ink, muted = "#caf66b", "#f0f4f5", "#a1afba"
+    draw.rectangle((0, 0, 1199, 8), fill=accent)
+    draw.text((57, 51), "TRENDING ROBOTICS", font=label, fill=accent)
+    draw.text((55, 88), "This week in open-source robotics", font=heading, fill=ink)
+    draw.text((57, 166), f"{start}  to  {through} UTC", font=body, fill=muted)
+    draw.text((1137, 222), "NEW STARS · 7D", font=label, fill=muted, anchor="ra")
+    for index, project in enumerate(ranking[:5], 1):
+        y = 255 + 64 * (index - 1)
+        draw.rounded_rectangle((56, y, 1144, y + 55), radius=8, fill="#161f25")
+        draw.text((78, y + 28), str(index).zfill(2), font=label, fill=muted, anchor="lm")
+        name = project["name"]
+        while draw.textlength(name, font=name_font) > 690:
+            name = name[:-2].rstrip("…") + "…"
+        draw.text((133, y + 28), name, font=name_font, fill=ink, anchor="lm")
+        draw.text((1118, y + 28), f"+{gain(project, 7):,}", font=name_font, fill=accent, anchor="rm")
+    draw.text((57, 590), "Source  ·  GitHub public star events", font=label, fill=muted)
+    image.save(SITE / "assets/weekly.png", optimize=True)
+
+
+def publish(projects, papers, day, repository):
+    start = day - timedelta(days=7)
+    through = day - timedelta(days=1)
+    owner, name = repository.split("/")
+    dashboard = f"https://{owner.lower()}.github.io/{name}/"
+    site_data = {
+        "date": str(day), "through": str(through), "repository": repository,
+        "projects": projects, "papers": papers,
+    }
+    (SITE / "data.json").write_text(json.dumps(site_data, ensure_ascii=False, separators=(",", ":")) + "\n",
+                                   encoding="utf-8")
+    ranking = sorted(projects, key=lambda p: (-gain(p, 7), -p["stars"], p["name"].lower()))[:10]
+    weekly_card(ranking, start, through)
+    table = weekly_table(ranking)
+    (SITE / "weekly.md").write_text(
+        f"# This Week in Open-Source Robotics\n\n{start} to {through} UTC · {len(projects):,} tracked repositories\n\n"
+        f"{table}\n\n[Explore the full leaderboard]({dashboard})\n",
+        encoding="utf-8",
+    )
+    readme = f"""# Trending Robotics
+
+Discover open-source robotics projects gaining traction on GitHub. Explore recent releases, rising projects, and arXiv papers with code.
+
+[**Open the dashboard**]({dashboard}) · [Suggest a repository]({repository_url(repository)}/issues/new?template=project.yml) · [Download the data](docs/data.json)
+
+![Trending Robotics dashboard](docs/assets/preview.webp)
+
+## This week in robotics
+
+{start} to {through} UTC · **{len(projects):,} tracked repositories**
+
+{table}
+
+[Download this week's report](docs/weekly.md) · [Share the weekly chart](docs/assets/weekly.png) · [Browse robotics papers with code]({dashboard}#papers)
+
+## How the rankings work
+
+The collector selects candidates from GitHub Search using robotics topics, research groups, and repository descriptions, then applies category and exclusion rules. The dashboard measures public GitHub star events from [GH Archive](https://www.gharchive.org/) through [ClickHouse's public dataset](https://clickhouse.com/docs/getting-started/example-datasets/github). Windows cover complete UTC days. The increase counts new star events and includes no adjustment for unstars. Total stars come from the GitHub repository metadata at collection time.
+
+Rising projects are less than 180 days old as of the snapshot, have fewer than 1,000 total stars, and gained at least 10 stars in the latest seven days. Paper links come from GitHub URLs in abstracts in the [Robotics arXiv Digest](https://github.com/Liding-Zhang/robotics-arxiv-digest). Releases include public GitHub releases for tracked repositories in the latest 30 days.
+
+## Run locally
+
+```sh
+python -m http.server 8000 --directory docs
+```
+
+Open [localhost:8000](http://localhost:8000). To refresh the bundled dataset, install the dependency and run the collector.
+
+```sh
+python -m pip install -r requirements.txt
+python scripts/collect.py
+```
+
+GitHub Actions refreshes the data daily. For a public deployment, select **GitHub Actions** as the Pages source in the repository settings.
+"""
+    (ROOT / "README.md").write_text(readme, encoding="utf-8")
+
+
+def main():
+    projects = select(search())
+    events(projects, TODAY)
+    data_path = SITE / "data.json"
+    previous = json.loads(data_path.read_text(encoding="utf-8"))["papers"] if data_path.exists() else []
+    try:
+        digest = fetch(ARXIV_DIGEST).json()
+    except (requests.RequestException, ValueError) as error:
+        print(f"arXiv digest unavailable, keeping recent paper links: {error}")
+        digest = None
+    publish(projects, paper_index(previous, digest, TODAY), TODAY,
+            os.environ.get("GITHUB_REPOSITORY", DEFAULT_REPOSITORY))
+    print(f"Published {len(projects)} repositories through {TODAY - timedelta(days=1)} UTC")
+
+
+if __name__ == "__main__":
+    main()

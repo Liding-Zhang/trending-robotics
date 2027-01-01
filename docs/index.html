@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Daily rankings of open-source robotics projects on GitHub, with recent releases and arXiv papers with code.">
+  <title>Trending Robotics · Open-source robotics leaderboard</title>
+  <link rel="icon" href="assets/favicon.png">
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="header">
+    <div class="frame header-inner">
+      <a class="brand" href="./"><span class="mark" aria-hidden="true">↗</span> Trending Robotics</a>
+      <nav aria-label="Main navigation">
+        <a data-view="leaderboard" href="#leaderboard">Leaderboard</a>
+        <a data-view="papers" href="#papers">Papers</a>
+        <a data-view="releases" href="#releases">Releases</a>
+      </nav>
+      <a class="github" data-repo-link="" href="https://github.com/Liding-Zhang/trending-robotics">☆ <span>Star on GitHub</span><small>↗</small></a>
+    </div>
+  </header>
+
+  <main class="frame">
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow"><span></span> Open-source robotics index</p>
+        <h1>What’s trending<br>in <em>robotics.</em></h1>
+        <p class="subtitle">Track the open-source projects gaining traction across robotics, robot learning, and embodied AI.</p>
+        <div class="hero-actions">
+          <a class="button primary" href="#leaderboard">Explore leaderboard <span aria-hidden="true">↓</span></a>
+          <a class="button report" href="weekly.md" download>Download weekly report <span aria-hidden="true">↗</span></a>
+        </div>
+      </div>
+      <img class="hero-art" src="assets/robot.webp" alt="" width="880" height="811" fetchpriority="high">
+    </section>
+
+    <dl class="stats" aria-label="Dataset overview">
+      <div><dt>Tracked repositories</dt><dd id="project-count">—</dd></div>
+      <div><dt>Research categories</dt><dd id="category-count">—</dd></div>
+      <div><dt>New stars in the last 7 days</dt><dd id="star-count">—</dd></div>
+      <div><dt>Data through</dt><dd id="updated">—</dd></div>
+    </dl>
+
+    <section class="board" id="leaderboard" aria-labelledby="board-title">
+      <div class="board-heading">
+        <div>
+          <h2 id="board-title">Leaderboard</h2>
+          <p id="board-description">Ranked by new GitHub stars in complete UTC days.</p>
+        </div>
+        <div id="windows" class="segments" role="group" aria-label="Ranking period">
+          <button type="button" data-days="1" aria-pressed="false">1D</button>
+          <button type="button" data-days="7" aria-pressed="true">7D</button>
+          <button type="button" data-days="30" aria-pressed="false">30D</button>
+        </div>
+      </div>
+      <div class="filters">
+        <div id="modes" class="modes" role="group" aria-label="Leaderboard type">
+          <button type="button" data-mode="all" aria-pressed="true">All projects</button>
+          <button type="button" data-mode="rising" aria-pressed="false">Rising stars</button>
+        </div>
+        <div id="controls" class="controls">
+          <label class="search"><span aria-hidden="true">⌕</span><input type="search" id="search" placeholder="Search repositories" aria-label="Search repositories"></label>
+          <select id="categories" aria-label="Filter by category"><option value="">All categories</option></select>
+        </div>
+      </div>
+      <p id="status" class="status" role="status">Loading the leaderboard…</p>
+      <div class="table-wrap" id="results" hidden>
+        <table>
+          <thead><tr><th scope="col">Rank</th><th scope="col">Repository</th><th scope="col" class="category-cell">Category</th><th scope="col" class="number" id="period-label">7D stars</th><th scope="col" class="number">Total</th><th scope="col" class="trend-cell">30-day trend</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <ul id="list" class="item-list" hidden></ul>
+      <div class="board-footer"><span id="shown"></span><button type="button" id="more" class="button" hidden>Show more</button></div>
+    </section>
+
+    <details id="methodology" class="methodology">
+      <summary>Ranking methodology</summary>
+      <p>We count public GitHub star events from <a href="https://www.gharchive.org/">GH Archive</a> in complete UTC days. The increase counts new stars and includes no adjustment for unstars. Total stars come from GitHub at collection time.</p>
+      <p>Rising projects are less than 180 days old as of the snapshot, have fewer than 1,000 total stars, and gained at least 10 stars in the latest seven days.</p>
+    </details>
+    <noscript><p>Enable JavaScript to use the filters. The <a href="weekly.md">weekly rankings</a> and <a href="data.json">raw data</a> are also available.</p></noscript>
+  </main>
+  <footer class="frame footer">
+    <a class="brand" href="./"><span class="mark" aria-hidden="true">↗</span> Trending Robotics</a>
+    <div><a href="assets/weekly.png" download>Download weekly chart</a><a href="data.json" download>Download data</a><a data-repo-link="/issues/new?template=project.yml" href="https://github.com/Liding-Zhang/trending-robotics/issues/new?template=project.yml">Suggest a repository ↗</a></div>
+  </footer>
+</body>
+</html>

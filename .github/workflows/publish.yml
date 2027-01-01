@@ -1,0 +1,73 @@
+name: Publish Trending Robotics
+
+on:
+  schedule:
+    - cron: '41 9 * * *'
+    - cron: '17 17 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/publish.yml
+      - docs/**
+      - scripts/**
+      - requirements.txt
+
+concurrency:
+  group: trending-robotics-pages
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    if: github.ref_name == 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt
+      - name: Refresh rankings
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = schedule ] &&
+            python -c 'import datetime, json, sys; sys.exit(json.load(open("docs/data.json"))["date"] != datetime.datetime.now(datetime.timezone.utc).date().isoformat())'; then
+            echo "Today's rankings are already published."
+          else
+            python scripts/collect.py
+          fi
+      - name: Commit the data and report
+        env:
+          GIT_AUTHOR_NAME: Liding Zhang
+          GIT_AUTHOR_EMAIL: 118539052+Liding-Zhang@users.noreply.github.com
+          GIT_COMMITTER_NAME: github-actions[bot]
+          GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+        run: |
+          git add README.md docs/data.json docs/weekly.md docs/assets/weekly.png
+          if git diff --cached --quiet; then
+            exit 0
+          fi
+          git commit -m "Update robotics trends for $(date -u +%F)"
+          git push origin HEAD:main
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: docs
+  deploy:
+    needs: refresh
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: deployment
