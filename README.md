@@ -5,7 +5,7 @@
 <a href="https://liding-zhang.github.io/trending-robotics/?lang=en"><img src="docs/assets/banner.jpg" alt="Trending Robotics — GitHub trends, papers and releases for open-source robotics" width="100%"></a>
 
 [![Dashboard](https://img.shields.io/badge/Live_dashboard-101512?style=for-the-badge&logo=githubpages&logoColor=B5FA45)](https://liding-zhang.github.io/trending-robotics/?lang=en)
-<a href="https://liding-zhang.github.io/trending-robotics/reports/latest.pdf?v=508f1d3a96d0" target="_blank" rel="noopener"><img alt="View weekly PDF" src="https://img.shields.io/badge/View_weekly_PDF-B5FA45?style=for-the-badge&amp;logo=readthedocs&amp;logoColor=101512"></a>
+<a href="https://liding-zhang.github.io/trending-robotics/reports/latest.pdf?v=cd9cadaaaf4d" target="_blank" rel="noopener"><img alt="View weekly PDF" src="https://img.shields.io/badge/View_weekly_PDF-B5FA45?style=for-the-badge&amp;logo=readthedocs&amp;logoColor=101512"></a>
 [![Suggest a project](https://img.shields.io/badge/Suggest_a_project-101512?style=for-the-badge&logo=github&logoColor=white)](https://github.com/Liding-Zhang/trending-robotics/issues/new?template=project.yml)
 
 [![Daily update](https://github.com/Liding-Zhang/trending-robotics/actions/workflows/publish.yml/badge.svg)](https://github.com/Liding-Zhang/trending-robotics/actions/workflows/publish.yml)
@@ -26,7 +26,7 @@
 | Rank | Repository | Category | New stars in 7 days | Total stars |
 | ---: | --- | --- | ---: | ---: |
 | 1 | [MassLab-SII/WorldAAKit](https://github.com/MassLab-SII/WorldAAKit) | Robot Learning | +396 | 1,165 |
-| 2 | [google-deepmind/mujoco](https://github.com/google-deepmind/mujoco) | Simulation | +244 | 19,510 |
+| 2 | [google-deepmind/mujoco](https://github.com/google-deepmind/mujoco) | Simulation | +244 | 19,511 |
 | 3 | [commaai/openpilot](https://github.com/commaai/openpilot) | Driving | +242 | 67,023 |
 | 4 | [visnia-ai/snappy-and-harambot](https://github.com/visnia-ai/snappy-and-harambot) | Robot Learning | +182 | 218 |
 | 5 | [AYproject/XIAO-Robot-Lab](https://github.com/AYproject/XIAO-Robot-Lab) | Robotics | +169 | 177 |
@@ -36,7 +36,7 @@
 | 9 | [EvoPhys-AI/PhyStory](https://github.com/EvoPhys-AI/PhyStory) | Robot Learning | +143 | 164 |
 | 10 | [PhyAgentOS/PhyAgentOS-core](https://github.com/PhyAgentOS/PhyAgentOS-core) | Robot Learning | +141 | 3,603 |
 
-<a href="https://liding-zhang.github.io/trending-robotics/reports/latest.pdf?v=508f1d3a96d0" target="_blank" rel="noopener"><strong>View the eight-page PDF ↗</strong></a> · [Report archive](https://liding-zhang.github.io/trending-robotics/?lang=en#reports) · [Share the weekly poster](docs/assets/weekly.png) · [Download JSON](docs/data.json)
+<a href="https://liding-zhang.github.io/trending-robotics/reports/latest.pdf?v=cd9cadaaaf4d" target="_blank" rel="noopener"><strong>View the eight-page PDF ↗</strong></a> · [Report archive](https://liding-zhang.github.io/trending-robotics/?lang=en#reports) · [Share the weekly poster](docs/assets/weekly.png) · [Download JSON](docs/data.json)
 
 [![Weekly leaderboard and 30-day trend chart](docs/assets/weekly.png)](https://liding-zhang.github.io/trending-robotics/?lang=en#insights)
 
