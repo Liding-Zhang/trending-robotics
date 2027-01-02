@@ -518,6 +518,7 @@ async function init() {
     function navigate() {
       restoreFilters();
       state.limit = 15;
+      render(data);
       get("leaderboard").scrollIntoView();
     }
     for (const anchor of navigation) {
@@ -529,6 +530,8 @@ async function init() {
       });
     }
     window.addEventListener("popstate", navigate);
+    // Populate the dashboard in the current language, even if toggled during fetch.
+    setLanguage(t("en", "zh"));
     if (location.hash === "#methodology") {
       get("methodology").open = true;
       get("methodology").scrollIntoView();
