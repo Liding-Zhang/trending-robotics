@@ -9,13 +9,6 @@ const t = (en, zh) => chinese ? zh : en;
 const categoryName = name => t(name, snapshot?.fieldsZh?.[name] || name);
 const starsLabel = days => t(days + "D stars", days + " 天新增");
 
-function preferredLanguage() {
-  const lang = new URLSearchParams(location.search).get("lang");
-  if (lang === "zh" || lang === "en") return lang;
-  try { return localStorage.getItem("trending-language") || "en"; }
-  catch { return "en"; }
-}
-
 function setLanguage(lang) {
   chinese = lang === "zh";
   document.documentElement.lang = t("en", "zh-Hans");
@@ -38,7 +31,7 @@ function setLanguage(lang) {
     node.hidden = node.lang !== document.documentElement.lang;
   });
   updateNavigation();
-  document.querySelectorAll(".brand").forEach(anchor => { anchor.href = "?lang=" + lang; });
+  document.querySelectorAll(".brand").forEach(anchor => { anchor.href = "./"; });
   document.querySelector("a.report").href = reportUrl("latest", snapshot?.reportVersion);
   get("poster").href = t("assets/weekly.png", "assets/weekly-zh.png");
   get("search").placeholder = t("Search repositories", "搜索仓库");
@@ -433,14 +426,14 @@ function updateNavigation() {
   for (const anchor of navigation) {
     const url = new URL(location.href);
     url.searchParams.delete("q");
-    url.searchParams.set("lang", t("en", "zh"));
+    url.searchParams.delete("lang");
     url.hash = anchor.hash;
     anchor.href = url.href;
   }
 }
 
 function updateUrl() {
-  const params = new URLSearchParams({lang: t("en", "zh")});
+  const params = new URLSearchParams();
   if (state.days !== 7) params.set("days", state.days);
   if (state.mode === "rising") params.set("mode", state.mode);
   if (get("categories").value) params.set("category", get("categories").value);
@@ -471,12 +464,17 @@ function restoreFilters() {
 }
 
 async function init() {
-  setLanguage(preferredLanguage());
+  // Start in English on every page load. Chinese is enabled by the language button.
+  const url = new URL(location.href);
+  if (url.searchParams.has("lang")) {
+    url.searchParams.delete("lang");
+    history.replaceState(null, "", url);
+  }
+  setLanguage("en");
   get("locale").addEventListener("click", () => {
     const lang = t("zh", "en");
-    try { localStorage.setItem("trending-language", lang); } catch { /* URL still works. */ }
     const url = new URL(location.href);
-    url.searchParams.set("lang", lang);
+    url.searchParams.delete("lang");
     history.replaceState(null, "", url);
     setLanguage(lang);
   });
@@ -520,7 +518,6 @@ async function init() {
     function navigate() {
       restoreFilters();
       state.limit = 15;
-      setLanguage(preferredLanguage());
       get("leaderboard").scrollIntoView();
     }
     for (const anchor of navigation) {
@@ -532,7 +529,6 @@ async function init() {
       });
     }
     window.addEventListener("popstate", navigate);
-    setLanguage(preferredLanguage());
     if (location.hash === "#methodology") {
       get("methodology").open = true;
       get("methodology").scrollIntoView();
