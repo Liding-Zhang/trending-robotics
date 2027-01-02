@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Daily rankings of open-source robotics projects on GitHub, with recent releases and arXiv papers with code.">
+  <meta property="og:title" content="Trending Robotics · This week in open-source robotics">
+  <meta property="og:description" content="Explore GitHub star trends, rising projects, new releases and robotics papers with code.">
+  <meta property="og:image" content="https://liding-zhang.github.io/trending-robotics/assets/weekly.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <title>Trending Robotics · Open-source robotics leaderboard</title>
+  <link rel="icon" href="assets/favicon.png">
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="header">
+    <div class="frame header-inner">
+      <a class="brand" href="./"><img class="mark" src="assets/favicon.png" alt="">Trending Robotics</a>
+      <nav aria-label="Main navigation" data-zh-label="主导航">
+        <a data-view="leaderboard" href="#leaderboard" data-zh="排行榜">Leaderboard</a>
+        <a data-view="insights" href="#insights" data-zh="趋势分析">Insights</a>
+        <a data-view="papers" href="#papers" data-zh="论文">Papers</a>
+        <a data-view="releases" href="#releases" data-zh="版本发布">Releases</a>
+        <a data-view="reports" href="#reports" data-zh="报告">Reports</a>
+      </nav>
+      <div class="header-actions">
+        <button id="locale" type="button" title="切换到中文" aria-label="切换到中文" hidden>
+          <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M2 5h13M8 2v3m4 0C11 11 7 15 3 17m2-9c1 3 3 5 6 7m1 7 5-13 5 13m-8-4h6"/>
+          </svg>
+        </button>
+        <a class="github" aria-label="Star on GitHub" data-zh-label="在 GitHub 上加星" data-repo-link="" href="https://github.com/Liding-Zhang/trending-robotics">☆ <span data-zh="在 GitHub 上加星">Star on GitHub</span><small>↗</small></a>
+      </div>
+    </div>
+  </header>
+
+  <main class="frame">
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow"><span></span> <b data-zh="开源项目每日追踪">DAILY OPEN-SOURCE INDEX</b></p>
+        <h1><span data-zh="机器人">Trending</span><br><em data-zh="开源趋势">Robotics</em></h1>
+        <p class="subtitle" data-zh="发现增长最快的机器人开源项目，对比 GitHub 趋势，查找论文代码。">Discover fast-growing robotics projects, compare GitHub trends and find research code.</p>
+        <div class="hero-actions">
+          <a class="button primary" href="#leaderboard"><b data-zh="查看排行榜">Explore leaderboard</b> <span aria-hidden="true">↓</span></a>
+          <a class="button report" href="reports/latest.pdf" target="_blank" rel="noopener"><b data-zh="查看中文 PDF">View PDF</b> <span aria-hidden="true">↗</span></a>
+        </div>
+      </div>
+      <img class="hero-art" src="assets/studio.jpg" alt="" width="1440" height="924" fetchpriority="high">
+    </section>
+
+    <dl class="stats" aria-label="Dataset overview" data-zh-label="数据概览">
+      <div><dt data-zh="收录仓库">Tracked repositories</dt><dd id="project-count">—</dd></div>
+      <div><dt data-zh="研究领域">Research categories</dt><dd id="category-count">—</dd></div>
+      <div><dt data-zh="近 7 天新增星数">New stars in the last 7 days</dt><dd id="star-count">—</dd></div>
+      <div><dt data-zh="数据截至">Data through</dt><dd id="updated">—</dd></div>
+    </dl>
+
+    <section class="board" id="leaderboard" aria-labelledby="board-title">
+      <div class="board-heading">
+        <div>
+          <h2 id="board-title" data-zh="排行榜">Leaderboard</h2>
+          <p id="board-description" data-zh="按完整 UTC 自然日内新增的 GitHub 星数排名。">Ranked by new GitHub stars in complete UTC days.</p>
+        </div>
+        <div id="windows" class="segments" role="group" aria-label="Ranking period" data-zh-label="统计周期">
+          <button type="button" data-days="1" aria-pressed="false" data-zh="1 天">1D</button>
+          <button type="button" data-days="7" aria-pressed="true" data-zh="7 天">7D</button>
+          <button type="button" data-days="30" aria-pressed="false" data-zh="30 天">30D</button>
+        </div>
+      </div>
+      <div class="filters">
+        <div id="modes" class="modes" role="group" aria-label="Leaderboard type" data-zh-label="榜单类型">
+          <button type="button" data-mode="all" aria-pressed="true" data-zh="全部项目">All projects</button>
+          <button type="button" data-mode="rising" aria-pressed="false" data-zh="新星项目">Rising stars</button>
+        </div>
+        <div id="controls" class="controls">
+          <label class="search"><span aria-hidden="true">⌕</span><input type="search" id="search" placeholder="Search repositories" aria-label="Search repositories" data-zh-label="搜索仓库"></label>
+          <select id="categories" aria-label="Filter by category" data-zh-label="按领域筛选"><option value="" data-zh="全部领域">All categories</option></select>
+          <select id="languages" aria-label="Filter by language" data-zh-label="按编程语言筛选"><option value="" data-zh="全部编程语言">All languages</option></select>
+        </div>
+      </div>
+      <p id="status" class="status" role="status" data-zh="正在加载排行榜…">Loading the leaderboard…</p>
+      <div class="table-wrap" id="results" hidden>
+        <table>
+          <thead><tr><th scope="col" data-zh="排名">Rank</th><th scope="col" data-zh="仓库">Repository</th><th scope="col" class="category-cell" data-zh="领域">Category</th><th scope="col" class="number" id="period-label" data-zh="7 天新增">7D stars</th><th scope="col" class="number" data-zh="总星数">Total</th><th scope="col" class="trend-cell" data-zh="30 天趋势">30-day trend</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <ul id="list" class="item-list" hidden></ul>
+      <div id="insight-panel" hidden>
+        <section class="analysis">
+          <h3 data-zh="项目对比">Compare projects</h3>
+          <p data-zh="最近 30 个完整 UTC 自然日的每日新增星数">Daily new stars over the last 30 complete UTC days</p>
+          <div id="compare-picks"></div>
+          <canvas id="comparison" role="img" aria-label="Daily new stars for selected repositories" data-zh-label="所选仓库每日新增星数"></canvas>
+          <div id="chart-legend"></div>
+        </section>
+        <section class="analysis">
+          <h3 data-zh="各领域一周热度">Weekly activity by field</h3>
+          <p data-zh="相近领域使用同一颜色，箭头表示本周新增星数比上周的变化。">Colors group related fields. Arrows show how new stars changed from the previous week.</p>
+          <div id="field-legend"></div>
+          <div id="fields"></div>
+        </section>
+      </div>
+      <div class="board-footer"><span id="shown"></span><button type="button" id="more" class="button" hidden data-zh="显示更多">Show more</button></div>
+    </section>
+
+    <details id="methodology" class="methodology">
+      <summary data-zh="排名方法">Ranking methodology</summary>
+      <div lang="en">
+        <p>We count public GitHub star events in complete UTC days using <a href="https://clickhouse.com/docs/getting-started/example-datasets/github">ClickHouse’s GitHub dataset</a>. Each new star counts once, even if someone later removes it. GitHub supplies the current star total at collection time.</p>
+        <p>Rising projects are less than 180 days old as of the snapshot, have fewer than 1,000 total stars, and gained at least 10 stars in the latest seven days.</p>
+        <p>The index samples GitHub Search by topic, organization and description. Each repository gets one primary category. <a data-repo-link="/issues/new" href="https://github.com/Liding-Zhang/trending-robotics/issues/new">Report a category error or missing project</a>.</p>
+      </div>
+      <div lang="zh-Hans" hidden>
+        <p>我们通过 <a href="https://clickhouse.com/docs/getting-started/example-datasets/github">ClickHouse 的 GitHub 数据集</a>，按完整的 UTC 自然日统计公开的加星事件。每次加星计一次，之后取消也不扣除。总星数取自采集时的 GitHub 仓库数据。</p>
+        <p>新星项目须同时满足三个条件，创建不足 180 天，总星数少于 1,000，且近 7 天新增至少 10 颗星。</p>
+        <p>我们根据主题、组织和项目简介在 GitHub 上筛选仓库，每个仓库只归入一个主要领域。<a data-repo-link="/issues/new" href="https://github.com/Liding-Zhang/trending-robotics/issues/new">反馈分类错误或遗漏项目</a>。</p>
+      </div>
+    </details>
+    <noscript><p>Enable JavaScript to use the filters. View the <a href="reports/latest.pdf" target="_blank" rel="noopener">weekly PDF ↗</a> or <a href="data.json">raw data</a>.</p></noscript>
+  </main>
+  <dialog id="details"><form method="dialog"><button aria-label="Close details" data-zh-label="关闭详情">×</button></form><div id="detail-body"></div></dialog>
+  <footer class="frame footer">
+    <a class="brand" href="./"><img class="mark" src="assets/favicon.png" alt="">Trending Robotics</a>
+    <div><a id="poster" href="assets/weekly.png" download data-zh="每周海报">Weekly poster</a><a href="data.json" download data-zh="下载数据">Data</a><a href="assets/credits.txt" data-zh="素材来源">Credits</a><a data-repo-link="/issues/new?template=project.yml" href="https://github.com/Liding-Zhang/trending-robotics/issues/new?template=project.yml" data-zh="推荐仓库 ↗">Suggest a repository ↗</a></div>
+  </footer>
+</body>
+</html>
